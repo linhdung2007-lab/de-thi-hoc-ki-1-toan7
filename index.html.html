@@ -1,0 +1,2704 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Kiến trúc sư Thành phố Cân Bằng - Toán 7</title>
+<style>
+  /* ==========================================================================
+     1. BẢNG MÀU VÀ BIẾN THIẾT KẾ (GIÁO VIÊN CÓ THỂ TÙY CHỈNH NHANH TẠI ĐÂY)
+     ========================================================================== */
+  :root {
+    --color-primary: #1E40AF;       /* Xanh dương kiến trúc (tiêu đề, nút chính, viền chọn) */
+    --color-primary-light: #DBEAFE; /* Xanh dương nhạt */
+    --color-primary-hover: #1E3A8A;
+    --color-bg: #F8FAFC;            /* Nền tổng thể dịu mắt trên máy chiếu */
+    --color-surface: #FFFFFF;       /* Nền thẻ và khung bản vẽ */
+    --color-border: #CBD5E1;        /* Viền chuẩn */
+    --color-text: #0F172A;          /* Chữ chính độ tương phản cao */
+    --color-text-muted: #475569;    /* Chữ phụ */
+    --color-amber: #F59E0B;         /* Vàng hổ phách (Sao, công trình sáng, gợi ý) */
+    --color-amber-light: #FEF3C7;
+    --color-teal: #0F766E;          /* Xanh ngọc đậm (đường phụ, nhãn số đo) */
+    --color-teal-light: #CCFBF1;
+
+    /* Phản hồi & Gợi ý */
+    --color-success-text: #15803D;
+    --color-success-bg: #DCFCE7;
+    --color-success-border: #22C55E;
+
+    --color-warn-text: #C2410C;
+    --color-warn-bg: #FFEDD5;
+    --color-warn-border: #F97316;
+
+    --color-hint-text: #0369A1;
+    --color-hint-bg: #E0F2FE;
+    --color-hint-border: #0284C7;
+
+    --radius-lg: 16px;
+    --radius-md: 12px;
+    --radius-sm: 8px;
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 6px 18px rgba(15, 23, 42, 0.09);
+  }
+
+  /* ==========================================================================
+     2. CÀI ĐẶT CƠ BẢN & KHUNG NGANG 16:9 TỐI ƯU MÁY CHIẾU
+     ========================================================================== */
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+
+  body {
+    font-family: "Segoe UI", Arial, Tahoma, sans-serif;
+    background-color: #E2E8F0;
+    color: var(--color-text);
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* Khung chứa chính tỉ lệ 16:9 co giãn linh hoạt trên mọi màn hình */
+  #app-frame {
+    width: 100%;
+    height: 100%;
+    max-width: 177.78vh;
+    max-height: 56.25vw;
+    background-color: var(--color-bg);
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+  }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; height: auto; min-height: 100vh; }
+    #app-frame { max-width: 100%; max-height: none; min-height: 100vh; }
+  }
+
+  /* ==========================================================================
+     3. THANH TRÊN (HEADER - 12% CHIỀU CAO)
+     ========================================================================== */
+  #top-bar {
+    height: 12%;
+    min-height: 64px;
+    background: var(--color-surface);
+    border-bottom: 2px solid var(--color-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    z-index: 10;
+  }
+
+  .top-left, .top-center, .top-right {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .game-brand {
+    font-size: clamp(16px, 1.5vw, 22px);
+    font-weight: 800;
+    color: var(--color-primary);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .stage-badge {
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-weight: 700;
+    font-size: clamp(15px, 1.35vw, 20px);
+    border: 1.5px solid #93C5FD;
+    text-align: center;
+  }
+
+  .star-counter {
+    background: var(--color-amber-light);
+    color: #B45309;
+    border: 2px solid var(--color-amber);
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-weight: 800;
+    font-size: clamp(16px, 1.4vw, 21px);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  /* ==========================================================================
+     4. HỆ THỐNG NÚT BẤM CHUẨN SƯ PHẠM (TỐI THIỂU 48PX, RÕ NÉT)
+     ========================================================================== */
+  button {
+    font-family: inherit;
+    cursor: pointer;
+    border: none;
+    border-radius: var(--radius-md);
+    font-weight: 700;
+    font-size: clamp(16px, 1.25vw, 19px);
+    min-height: 48px;
+    padding: 10px 22px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: transform 0.12s ease, background-color 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: var(--shadow-md);
+  }
+
+  button:active:not(:disabled) {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-primary {
+    background-color: var(--color-primary);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(30, 64, 175, 0.25);
+  }
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-primary-hover);
+  }
+
+  .btn-success {
+    background-color: #16A34A;
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(22, 163, 74, 0.28);
+  }
+  .btn-success:hover:not(:disabled) {
+    background-color: #15803D;
+  }
+
+  .btn-amber {
+    background-color: var(--color-amber);
+    color: #FFFFFF;
+    box-shadow: 0 4px 12px rgba(245, 158, 11, 0.25);
+  }
+  .btn-amber:hover:not(:disabled) {
+    background-color: #D97706;
+  }
+
+  .btn-outline {
+    background-color: #FFFFFF;
+    color: var(--color-text);
+    border: 2px solid var(--color-border);
+  }
+  .btn-outline:hover:not(:disabled) {
+    border-color: var(--color-primary);
+    background-color: #F1F5F9;
+  }
+
+  .btn-sm {
+    min-height: 40px;
+    padding: 6px 14px;
+    font-size: 15px;
+    border-radius: var(--radius-sm);
+  }
+
+  /* ==========================================================================
+     5. QUẢN LÝ 6 MÀN HÌNH
+     ========================================================================== */
+  .screen {
+    display: none;
+    flex: 1;
+    width: 100%;
+    height: 88%;
+    overflow: hidden;
+  }
+
+  .screen.active {
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.25s ease;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ==========================================================================
+     6. MÀN HÌNH 1: MỞ ĐẦU & LUẬT CHƠI
+     ========================================================================== */
+  #screen-intro {
+    padding: 24px 40px;
+    justify-content: center;
+    align-items: center;
+    background: radial-gradient(circle at top right, #EFF6FF, #F8FAFC 65%);
+  }
+
+  .intro-card {
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    width: 100%;
+    max-width: 1180px;
+    padding: 28px 36px;
+    display: grid;
+    grid-template-columns: 1.05fr 1fr;
+    gap: 32px;
+    align-items: center;
+  }
+
+  .intro-visual {
+    background: #EFF6FF;
+    border: 2px solid #BFDBFE;
+    border-radius: 18px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .intro-title {
+    font-size: clamp(26px, 2.6vw, 36px);
+    font-weight: 800;
+    color: var(--color-primary);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .intro-desc {
+    font-size: clamp(17px, 1.35vw, 20px);
+    line-height: 1.5;
+    color: var(--color-text);
+    margin-bottom: 18px;
+  }
+
+  .rules-box {
+    background: #F8FAFC;
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    margin-bottom: 22px;
+  }
+
+  .rules-box h3 {
+    font-size: 18px;
+    color: var(--color-teal);
+    margin-bottom: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .rules-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: clamp(16px, 1.25vw, 19px);
+    line-height: 1.4;
+  }
+
+  .rules-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .rule-num {
+    background: var(--color-primary);
+    color: white;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 800;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* ==========================================================================
+     7. MÀN HÌNH 2: BẢN ĐỒ THÀNH PHỐ CÂN BẰNG
+     ========================================================================== */
+  #screen-map {
+    padding: 20px 32px;
+    justify-content: space-between;
+  }
+
+  .map-header {
+    text-align: center;
+  }
+
+  .map-header h2 {
+    font-size: clamp(22px, 2vw, 28px);
+    color: var(--color-primary);
+    margin-bottom: 4px;
+  }
+
+  .map-header p {
+    font-size: 17px;
+    color: var(--color-text-muted);
+  }
+
+  .map-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 20px;
+    margin: 14px 0;
+    flex: 1;
+    max-height: 410px;
+  }
+
+  .building-card {
+    background: var(--color-surface);
+    border-radius: 20px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.25s ease;
+    border: 2.5px dashed #94A3B8;
+    opacity: 0.85;
+  }
+
+  .building-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-md);
+    opacity: 1;
+    border-color: var(--color-primary);
+  }
+
+  /* Trạng thái chặng hiện tại sẵn sàng */
+  .building-card.unlocked {
+    border: 2.5px solid var(--color-primary);
+    opacity: 1;
+    box-shadow: var(--shadow-sm);
+  }
+
+  /* Trạng thái chặng đã hoàn thành - sáng rực rỡ */
+  .building-card.completed {
+    border: 3px solid var(--color-amber);
+    background: linear-gradient(180deg, #FFFBEB 0%, #FFFFFF 100%);
+    opacity: 1;
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.18);
+  }
+
+  .lock-badge {
+    position: absolute;
+    top: 12px;
+    right: 12px;
+    background: #F1F5F9;
+    color: #64748B;
+    border: 1px solid #CBD5E1;
+    border-radius: 999px;
+    padding: 4px 10px;
+    font-size: 13px;
+    font-weight: 700;
+  }
+
+  .building-card.completed .lock-badge {
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+    border-color: var(--color-success-border);
+  }
+
+  .building-card.unlocked:not(.completed) .lock-badge {
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+    border-color: #93C5FD;
+  }
+
+  .building-svg-wrap {
+    width: 100%;
+    height: 150px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #F8FAFC;
+    border-radius: 14px;
+    margin: 10px 0;
+    transition: filter 0.3s ease;
+  }
+
+  .building-card:not(.completed) .building-svg-wrap {
+    filter: grayscale(65%);
+  }
+
+  .building-card.completed .building-svg-wrap {
+    background: #FEF3C7;
+    filter: none;
+  }
+
+  .building-title {
+    font-size: 19px;
+    font-weight: 800;
+    color: var(--color-text);
+    margin-bottom: 4px;
+  }
+
+  .building-sub {
+    font-size: 15px;
+    color: var(--color-text-muted);
+    margin-bottom: 10px;
+  }
+
+  .card-stars {
+    font-size: 24px;
+    letter-spacing: 4px;
+    color: #CBD5E1;
+  }
+
+  .card-stars .filled {
+    color: var(--color-amber);
+  }
+
+  .map-footer {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 16px;
+    padding-top: 6px;
+  }
+
+  /* ==========================================================================
+     8. MÀN HÌNH 3: CHẶNG CHƠI (KHU VỰC TRUNG TÂM 73% + THANH DƯỚI 15%)
+     ========================================================================== */
+  #screen-play {
+    justify-content: space-between;
+  }
+
+  .play-main {
+    height: 83%; /* ~73% tổng chiều cao khung */
+    padding: 16px 24px 10px;
+    display: grid;
+    grid-template-columns: 58% 42%;
+    gap: 20px;
+  }
+
+  /* Cột trái: Khung bản vẽ hình học SVG */
+  .canvas-panel {
+    background: var(--color-surface);
+    border: 2.5px solid var(--color-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-sm);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .canvas-panel svg {
+    width: 100%;
+    height: 100%;
+    max-height: 100%;
+  }
+
+  /* Cột phải: Câu hỏi - Lựa chọn - Phản hồi */
+  .control-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 12px;
+    padding-right: 4px;
+  }
+
+  .question-box {
+    background: var(--color-surface);
+    border: 2px solid #BFDBFE;
+    border-left: 6px solid var(--color-primary);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .architect-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: #EFF6FF;
+    border: 2px solid var(--color-primary);
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .question-text {
+    font-size: clamp(19px, 1.45vw, 22px);
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--color-text);
+  }
+
+  .options-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  /* Thẻ chọn đáp án trắc nghiệm */
+  .options-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .options-grid.two-col {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .option-card {
+    background: var(--color-surface);
+    border: 2.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: clamp(18px, 1.35vw, 20px);
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    transition: all 0.15s ease;
+    min-height: 54px;
+  }
+
+  .option-card:hover:not(.locked) {
+    border-color: var(--color-primary);
+    background: #F1F5F9;
+  }
+
+  .option-card.selected {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+    color: var(--color-primary);
+  }
+
+  .option-card.correct {
+    border-color: var(--color-success-border);
+    background: var(--color-success-bg);
+    color: var(--color-success-text);
+  }
+
+  .option-card.wrong {
+    border-color: var(--color-warn-border);
+    background: var(--color-warn-bg);
+    color: var(--color-warn-text);
+  }
+
+  .option-badge {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: #E2E8F0;
+    color: var(--color-text);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    flex-shrink: 0;
+  }
+
+  .option-card.selected .option-badge {
+    background: var(--color-primary);
+    color: #FFFFFF;
+  }
+
+  .option-card.correct .option-badge {
+    background: #16A34A;
+    color: #FFFFFF;
+  }
+
+  /* Khu vực hướng dẫn tương tác trực tiếp trên hình (Chặng 1 & Chặng 4.1) */
+  .interactive-status-box {
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px 16px;
+    font-size: 18px;
+  }
+
+  .chip-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 8px;
+  }
+
+  .status-chip {
+    padding: 6px 14px;
+    border-radius: 999px;
+    background: #F1F5F9;
+    border: 1.5px solid #CBD5E1;
+    font-weight: 700;
+    font-size: 17px;
+    color: var(--color-text-muted);
+  }
+
+  .status-chip.active {
+    background: var(--color-primary-light);
+    border-color: var(--color-primary);
+    color: var(--color-primary);
+  }
+
+  /* Thanh trượt 5 nấc cho Chặng 4.1 */
+  .slider-container {
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px 18px;
+  }
+
+  .slider-container input[type="range"] {
+    width: 100%;
+    height: 12px;
+    accent-color: var(--color-primary);
+    cursor: pointer;
+    margin: 12px 0 6px;
+  }
+
+  .slider-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    font-size: 16px;
+  }
+
+  /* Hộp Phản hồi & Gợi ý */
+  .feedback-box {
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: clamp(17px, 1.25vw, 19px);
+    line-height: 1.4;
+    font-weight: 600;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    min-height: 76px;
+    border: 2px solid transparent;
+  }
+
+  .feedback-box.neutral {
+    background: #F1F5F9;
+    border-color: #CBD5E1;
+    color: var(--color-text-muted);
+  }
+
+  .feedback-box.success {
+    background: var(--color-success-bg);
+    border-color: var(--color-success-border);
+    color: var(--color-success-text);
+  }
+
+  .feedback-box.warn {
+    background: var(--color-warn-bg);
+    border-color: var(--color-warn-border);
+    color: var(--color-warn-text);
+  }
+
+  .feedback-box.hint {
+    background: var(--color-hint-bg);
+    border-color: var(--color-hint-border);
+    color: var(--color-hint-text);
+  }
+
+  /* Thanh dưới (Footer - 15% chiều cao) */
+  .bottom-bar {
+    height: 17%; /* ~15% tổng chiều cao khung */
+    min-height: 68px;
+    background: var(--color-surface);
+    border-top: 2px solid var(--color-border);
+    padding: 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .bottom-left, .bottom-right {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  /* ==========================================================================
+     9. CÁC PHẦN TỬ SVG TƯƠNG TÁC
+     ========================================================================== */
+  .svg-clickable {
+    cursor: pointer;
+    transition: opacity 0.15s ease, transform 0.15s ease;
+  }
+
+  .svg-clickable:hover {
+    opacity: 0.85;
+  }
+
+  /* ==========================================================================
+     10. MÀN HÌNH 4: HOÀN THÀNH CHẶNG
+     ========================================================================== */
+  #screen-stage-clear {
+    padding: 24px 40px;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle at center, #FFFBEB 0%, #F8FAFC 70%);
+  }
+
+  .clear-card {
+    background: var(--color-surface);
+    border: 3px solid var(--color-amber);
+    border-radius: 24px;
+    box-shadow: var(--shadow-md);
+    max-width: 780px;
+    width: 100%;
+    padding: 32px 40px;
+    text-align: center;
+  }
+
+  .clear-stars {
+    font-size: 54px;
+    letter-spacing: 10px;
+    margin: 14px 0;
+  }
+
+  .clear-stars .filled {
+    color: var(--color-amber);
+    display: inline-block;
+    animation: popStar 0.4s ease backwards;
+  }
+
+  @keyframes popStar {
+    0% { transform: scale(0.3); opacity: 0; }
+    80% { transform: scale(1.15); }
+    100% { transform: scale(1); opacity: 1; }
+  }
+
+  .knowledge-note {
+    background: #EFF6FF;
+    border: 2px solid #93C5FD;
+    border-radius: var(--radius-md);
+    padding: 16px 22px;
+    margin: 20px 0 26px;
+    font-size: 20px;
+    line-height: 1.5;
+    color: var(--color-primary);
+    font-weight: 600;
+  }
+
+  /* ==========================================================================
+     11. MÀN HÌNH 5: NHIỆM VỤ NGHIỆM THU (GHÉP 3 CẶP)
+     ========================================================================== */
+  #screen-final-test {
+    padding: 20px 36px;
+    justify-content: space-between;
+  }
+
+  .match-header {
+    text-align: center;
+  }
+
+  .match-header h2 {
+    font-size: 26px;
+    color: var(--color-primary);
+    margin-bottom: 6px;
+  }
+
+  .match-header p {
+    font-size: 19px;
+    color: var(--color-text);
+  }
+
+  .match-columns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 36px;
+    max-width: 1120px;
+    width: 100%;
+    margin: 12px auto;
+  }
+
+  .match-col {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .match-col-title {
+    font-size: 17px;
+    font-weight: 800;
+    color: var(--color-teal);
+    text-transform: uppercase;
+    text-align: center;
+  }
+
+  .match-card {
+    background: var(--color-surface);
+    border: 2.5px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 16px 20px;
+    font-size: 19px;
+    font-weight: 600;
+    cursor: pointer;
+    min-height: 76px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    transition: all 0.15s ease;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .match-card:hover {
+    border-color: var(--color-primary);
+  }
+
+  .match-card.active-select {
+    border-color: var(--color-primary);
+    background: var(--color-primary-light);
+    box-shadow: 0 0 0 3px rgba(30, 64, 175, 0.2);
+  }
+
+  /* Màu đánh dấu 3 cặp đã ghép */
+  .match-pair-1 { border-color: #2563EB !important; background: #DBEAFE !important; color: #1E3A8A; }
+  .match-pair-2 { border-color: #0D9488 !important; background: #CCFBF1 !important; color: #115E59; }
+  .match-pair-3 { border-color: #7C3AED !important; background: #EDE9FE !important; color: #4C1D95; }
+
+  .match-wrong {
+    border-color: var(--color-warn-border) !important;
+    background: var(--color-warn-bg) !important;
+    color: var(--color-warn-text) !important;
+  }
+
+  .pair-tag {
+    padding: 4px 10px;
+    border-radius: 999px;
+    font-size: 14px;
+    font-weight: 800;
+    background: rgba(255, 255, 255, 0.85);
+    flex-shrink: 0;
+  }
+
+  /* ==========================================================================
+     12. MÀN HÌNH 6: TỔNG KẾT & KẾT LUẬN KIẾN THỨC
+     ========================================================================== */
+  #screen-summary {
+    padding: 20px 32px;
+    justify-content: space-between;
+    background: radial-gradient(circle at top left, #FEF3C7 0%, #F8FAFC 55%);
+  }
+
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 0.9fr 1.1fr;
+    gap: 24px;
+    flex: 1;
+    align-items: stretch;
+  }
+
+  .badge-panel {
+    background: var(--color-surface);
+    border: 3px solid var(--color-amber);
+    border-radius: 20px;
+    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    box-shadow: var(--shadow-md);
+  }
+
+  .rules-summary-panel {
+    background: var(--color-surface);
+    border: 2px solid var(--color-border);
+    border-radius: 20px;
+    padding: 20px 24px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .golden-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 10px 0;
+  }
+
+  .golden-list li {
+    background: #F8FAFC;
+    border-left: 4px solid var(--color-teal);
+    padding: 10px 14px;
+    border-radius: 0 8px 8px 0;
+    font-size: 17px;
+    line-height: 1.4;
+    font-weight: 600;
+  }
+
+  .final-conclusion {
+    background: #EFF6FF;
+    border: 2px solid #93C5FD;
+    border-radius: var(--radius-md);
+    padding: 12px 16px;
+    font-size: 17px;
+    font-weight: 700;
+    color: var(--color-primary);
+    line-height: 1.4;
+  }
+
+  /* ==========================================================================
+     13. HỘP THOẠI XÁC NHẬN CHƠI LẠI TỪ ĐẦU (THAY THẾ CONFIRM())
+     ========================================================================== */
+  #confirm-modal {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  #confirm-modal.open {
+    display: flex;
+  }
+
+  .modal-card {
+    background: var(--color-surface);
+    border-radius: 20px;
+    padding: 28px 32px;
+    max-width: 460px;
+    width: 90%;
+    text-align: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.25);
+    border: 2px solid var(--color-border);
+  }
+
+  .modal-card h3 {
+    font-size: 22px;
+    color: var(--color-text);
+    margin-bottom: 12px;
+  }
+
+  .modal-card p {
+    font-size: 18px;
+    color: var(--color-text-muted);
+    margin-bottom: 24px;
+    line-height: 1.4;
+  }
+
+  .modal-actions {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+  }
+</style>
+</head>
+<body>
+
+<div id="app-frame">
+  <!-- ========================================================================
+       THANH TRẠNG THÁI TRÊN CÙNG
+       ======================================================================== -->
+  <header id="top-bar">
+    <div class="top-left">
+      <div class="game-brand">
+        <svg width="30" height="30" viewBox="0 0 36 36" fill="none">
+          <rect x="2" y="2" width="32" height="32" rx="8" fill="#1E40AF"/>
+          <polygon points="18,7 7,27 29,27" fill="none" stroke="#F59E0B" stroke-width="2.5"/>
+          <line x1="18" y1="7" x2="18" y2="29" stroke="#38BDF8" stroke-width="2" stroke-dasharray="3 2"/>
+        </svg>
+        <span>Kiến trúc sư Thành phố Cân Bằng</span>
+      </div>
+      <button id="btn-to-map" class="btn-outline btn-sm" style="display:none;" onclick="goToScreen('map')">
+        🗺️ Về bản đồ
+      </button>
+    </div>
+
+    <div class="top-center">
+      <div id="header-progress" class="stage-badge">Toán 7 • Tam giác cân &amp; Đường trung trực</div>
+    </div>
+
+    <div class="top-right">
+      <div class="star-counter" title="Tổng số Sao Kiến trúc đã thu thập">
+        <span>★</span>
+        <span id="total-stars-display">0/12</span>
+      </div>
+      <button id="btn-sound" class="btn-outline btn-sm" onclick="toggleSound()" title="Bật/Tắt âm thanh phản hồi">
+        🔇 Tắt tiếng
+      </button>
+    </div>
+  </header>
+
+  <!-- ========================================================================
+       MÀN HÌNH 1: MỞ ĐẦU & LUẬT CHƠI
+       ======================================================================== -->
+  <section id="screen-intro" class="screen active">
+    <div class="intro-card">
+      <div class="intro-visual">
+        <!-- Minh họa SVG Thành phố Cân Bằng -->
+        <svg viewBox="0 0 460 310" width="100%" height="auto">
+          <rect x="0" y="0" width="460" height="310" rx="14" fill="#DBEAFE"/>
+          <!-- Mặt trời & Mây -->
+          <circle cx="390" cy="58" r="28" fill="#F59E0B" opacity="0.9"/>
+          <path d="M60 65 Q75 45 95 55 Q115 40 132 58 Q145 62 140 75 L55 75 Q48 68 60 65 Z" fill="#FFFFFF"/>
+          <!-- Đồi nền -->
+          <path d="M0 245 Q130 190 260 245 T460 230 L460 310 L0 310 Z" fill="#99F6E4"/>
+          <rect x="0" y="255" width="460" height="55" fill="#0F766E"/>
+          <!-- Đường thẳng trung trực -->
+          <line x1="230" y1="35" x2="230" y2="295" stroke="#1E40AF" stroke-width="2.5" stroke-dasharray="6 5"/>
+          <text x="238" y="48" fill="#1E40AF" font-size="14" font-weight="bold">Trục cân bằng</text>
+          <!-- Tòa nhà 1 (Trái) -->
+          <rect x="55" y="155" width="110" height="100" rx="6" fill="#FFFFFF" stroke="#1E40AF" stroke-width="3"/>
+          <polygon points="45,155 110,95 175,155" fill="#F59E0B" stroke="#1E40AF" stroke-width="3"/>
+          <line x1="74" y1="120" x2="82" y2="128" stroke="#1E40AF" stroke-width="3"/>
+          <line x1="146" y1="120" x2="138" y2="128" stroke="#1E40AF" stroke-width="3"/>
+          <rect x="95" y="205" width="30" height="50" fill="#93C5FD" stroke="#1E40AF" stroke-width="2"/>
+          <!-- Tòa nhà 2 (Phải - đối xứng) -->
+          <rect x="295" y="155" width="110" height="100" rx="6" fill="#FFFFFF" stroke="#1E40AF" stroke-width="3"/>
+          <polygon points="285,155 350,95 415,155" fill="#F59E0B" stroke="#1E40AF" stroke-width="3"/>
+          <line x1="314" y1="120" x2="322" y2="128" stroke="#1E40AF" stroke-width="3"/>
+          <line x1="386" y1="120" x2="378" y2="128" stroke="#1E40AF" stroke-width="3"/>
+          <rect x="335" y="205" width="30" height="50" fill="#93C5FD" stroke="#1E40AF" stroke-width="2"/>
+          <!-- Trạm xe bus ở giữa -->
+          <rect x="195" y="215" width="70" height="40" rx="6" fill="#FEF3C7" stroke="#0F766E" stroke-width="2.5"/>
+          <text x="230" y="240" text-anchor="middle" fill="#0F766E" font-size="13" font-weight="bold">TRẠM BUS</text>
+        </svg>
+        <p style="margin-top:10px; font-weight:700; color:#1E40AF; font-size:16px;">Quy hoạch đô thị chuẩn nguyên lý Hình học 7</p>
+      </div>
+
+      <div>
+        <h1 class="intro-title">Kiến trúc sư Thành phố Cân Bằng</h1>
+        <p class="intro-desc">
+          Thành phố Cân Bằng đang xây dựng khu dân cư mới. Hãy vận dụng kiến thức về <strong>Tam giác cân</strong> và <strong>Đường trung trực</strong> để hoàn thiện 4 công trình chuẩn xác nhé!
+        </p>
+
+        <div class="rules-box">
+          <h3>Luật chơi dành cho các nhóm</h3>
+          <ul class="rules-list">
+            <li><span class="rule-num">1</span><span>Hoàn thành 4 chặng thiết kế để thắp sáng 4 công trình.</span></li>
+            <li><span class="rule-num">2</span><span>Làm chưa đúng sẽ có gợi ý trực quan để thử lại ngay.</span></li>
+            <li><span class="rule-num">3</span><span>Càng ít lần thử lại, nhóm càng nhận được nhiều Sao Kiến trúc (tối đa 3 sao/chặng).</span></li>
+          </ul>
+        </div>
+
+        <button class="btn-primary" style="width:100%; font-size:21px; min-height:56px;" onclick="startGame()">
+          🚀 Bắt đầu thiết kế
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MÀN HÌNH 2: BẢN ĐỒ THÀNH PHỐ (TRUNG TÂM CHỌN CHẶNG)
+       ======================================================================== -->
+  <section id="screen-map" class="screen">
+    <div class="map-header">
+      <h2>Bản đồ Quy hoạch Thành phố Cân Bằng</h2>
+      <p>Chọn hạng mục công trình bên dưới để bắt đầu thi công và thắp sáng bản đồ</p>
+    </div>
+
+    <div id="map-cards-container" class="map-grid">
+      <!-- Được sinh tự động bằng JavaScript từ dữ liệu 4 chặng -->
+    </div>
+
+    <div class="map-footer">
+      <button id="btn-enter-final" class="btn-outline" onclick="openFinalTest()">
+        📋 Vào nhiệm vụ Nghiệm thu (Hoàn thành đủ 4 chặng để mở)
+      </button>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MÀN HÌNH 3: CHẶNG CHƠI (CHẶNG 1 - 4)
+       ======================================================================== -->
+  <section id="screen-play" class="screen">
+    <div class="play-main">
+      <!-- Cột trái: Bản vẽ hình học SVG -->
+      <div class="canvas-panel" id="svg-canvas-container">
+        <!-- Nội dung SVG từng nhiệm vụ sẽ được dựng tại đây -->
+      </div>
+
+      <!-- Cột phải: Câu hỏi - Khu vực tương tác - Phản hồi -->
+      <div class="control-panel">
+        <div class="question-box">
+          <div class="architect-avatar" title="Kiến trúc sư trưởng">
+            <svg width="34" height="34" viewBox="0 0 40 40">
+              <circle cx="20" cy="22" r="11" fill="#FDE68A" stroke="#1E40AF" stroke-width="2"/>
+              <path d="M7 17 Q20 6 33 17 Z" fill="#F59E0B" stroke="#1E40AF" stroke-width="2"/>
+              <rect x="6" y="16" width="28" height="3" rx="1.5" fill="#1E40AF"/>
+              <circle cx="16" cy="22" r="1.5" fill="#0F172A"/>
+              <circle cx="24" cy="22" r="1.5" fill="#0F172A"/>
+              <path d="M16 27 Q20 30 24 27" fill="none" stroke="#0F172A" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div id="question-text" class="question-text">Nội dung câu hỏi</div>
+        </div>
+
+        <div id="options-area" class="options-area">
+          <!-- Thẻ đáp án hoặc thanh điều khiển tương tác -->
+        </div>
+
+        <div id="feedback-box" class="feedback-box neutral">
+          <span id="feedback-icon">💡</span>
+          <span id="feedback-text">Hãy quan sát kỹ bản vẽ hình học và thực hiện yêu cầu nhé!</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Thanh điều khiển dưới cùng -->
+    <div class="bottom-bar">
+      <div class="bottom-left">
+        <button id="btn-hint" class="btn-amber" onclick="showHint()">
+          💡 Gợi ý
+        </button>
+        <button id="btn-reset-task" class="btn-outline" onclick="resetCurrentTask()">
+          🔄 Làm lại
+        </button>
+      </div>
+
+      <div class="bottom-right">
+        <button id="btn-check" class="btn-primary" style="min-width:170px;" onclick="handlePrimaryAction()">
+          ✔️ Kiểm tra
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MÀN HÌNH 4: HOÀN THÀNH CHẶNG
+       ======================================================================== -->
+  <section id="screen-stage-clear" class="screen">
+    <div class="clear-card">
+      <div style="font-size:18px; font-weight:800; color:var(--color-teal); text-transform:uppercase;">
+        🎉 Công trình đạt chuẩn kiến trúc!
+      </div>
+      <h2 id="clear-stage-title" style="font-size:30px; color:var(--color-primary); margin-top:6px;">
+        Hoàn thành Chặng 1: Khung nhà cân đối
+      </h2>
+
+      <div id="clear-stars-display" class="clear-stars">
+        ★★★
+      </div>
+      <p id="clear-error-note" style="font-size:17px; color:var(--color-text-muted); font-weight:600;"></p>
+
+      <div id="clear-knowledge-note" class="knowledge-note">
+        Ghi nhớ kiến thức chặng
+      </div>
+
+      <div style="display:flex; justify-content:center; gap:18px; flex-wrap:wrap;">
+        <button class="btn-outline" onclick="goToScreen('map')">
+          🗺️ Về bản đồ
+        </button>
+        <button id="btn-next-stage" class="btn-primary" onclick="goToNextStage()">
+          ➡️ Sang chặng tiếp theo
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MÀN HÌNH 5: NHIỆM VỤ NGHIỆM THU CUỐI GAME
+       ======================================================================== -->
+  <section id="screen-final-test" class="screen">
+    <div class="match-header">
+      <h2>Nghiệm thu Hồ sơ Thành phố Cân Bằng</h2>
+      <p>Hãy bấm chọn một phát biểu ở cột trái rồi bấm chọn kết luận đúng tương ứng ở cột phải để ghép thành 3 cặp hoàn chỉnh!</p>
+    </div>
+
+    <div class="match-columns">
+      <div class="match-col">
+        <div class="match-col-title">Cột A: Giả thiết / Điều kiện hình học</div>
+        <div id="match-left-list" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+
+      <div class="match-col">
+        <div class="match-col-title">Cột B: Kết luận tương ứng</div>
+        <div id="match-right-list" style="display:flex; flex-direction:column; gap:14px;"></div>
+      </div>
+    </div>
+
+    <div style="max-width:1120px; width:100%; margin:0 auto;">
+      <div id="match-feedback" class="feedback-box neutral">
+        <span>📌</span>
+        <span>Bấm 1 thẻ bên trái và 1 thẻ bên phải để nối cặp. Bấm lại thẻ đã ghép nếu muốn hủy cặp đó.</span>
+      </div>
+    </div>
+
+    <div class="bottom-bar" style="margin:0 -36px -20px; width:calc(100% + 72px);">
+      <div class="bottom-left">
+        <button class="btn-outline" onclick="resetFinalMatch()">🔄 Làm lại</button>
+      </div>
+      <div class="bottom-right">
+        <button id="btn-check-match" class="btn-primary" onclick="checkFinalMatch()">✔️ Kiểm tra</button>
+        <button id="btn-view-summary" class="btn-success" style="display:none;" onclick="goToScreen('summary')">
+          🏆 Xem tổng kết
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       MÀN HÌNH 6: HOÀN THÀNH & KẾT LUẬN KIẾN THỨC
+       ======================================================================== -->
+  <section id="screen-summary" class="screen">
+    <div class="summary-grid">
+      <!-- Cột trái: Huy hiệu & Thành phố rực rỡ -->
+      <div class="badge-panel">
+        <svg viewBox="0 0 260 175" width="240" height="160">
+          <circle cx="130" cy="88" r="76" fill="#FEF3C7" stroke="#F59E0B" stroke-width="5"/>
+          <circle cx="130" cy="88" r="64" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2.5" stroke-dasharray="5 3"/>
+          <!-- Biểu tượng compa & tam giác cân -->
+          <polygon points="130,34 86,114 174,114" fill="#DBEAFE" stroke="#1E40AF" stroke-width="3.5"/>
+          <line x1="130" y1="26" x2="130" y2="128" stroke="#0F766E" stroke-width="2.5" stroke-dasharray="4 3"/>
+          <rect x="65" y="114" width="130" height="28" rx="14" fill="#1E40AF"/>
+          <text x="130" y="133" text-anchor="middle" fill="#FDE047" font-size="13" font-weight="bold">KIẾN TRÚC SƯ CÂN BẰNG</text>
+        </svg>
+
+        <h2 style="font-size:25px; color:var(--color-primary); margin-top:8px;">
+          Huy hiệu Kiến trúc sư Cân Bằng
+        </h2>
+        <div style="font-size:28px; font-weight:800; color:#B45309; margin:8px 0;">
+          Tổng thành tích: ★ <span id="summary-total-stars">12</span>/12 Sao
+        </div>
+        <p style="font-size:16px; color:var(--color-text-muted); line-height:1.4;">
+          Toàn bộ 4 công trình tại Thành phố Cân Bằng đã được thắp sáng và nghiệm thu đạt chuẩn!
+        </p>
+
+        <button class="btn-outline" style="margin-top:16px;" onclick="openResetConfirm()">
+          🔁 Chơi lại từ đầu
+        </button>
+      </div>
+
+      <!-- Cột phải: 4 Quy tắc vàng cần nhớ -->
+      <div class="rules-summary-panel">
+        <div>
+          <h3 style="font-size:22px; color:var(--color-primary); display:flex; align-items:center; gap:8px;">
+            📘 4 Quy tắc vàng cần nhớ (Toán 7 – Bài 16)
+          </h3>
+          <ul class="golden-list">
+            <li>1. Tam giác cân có hai cạnh bên bằng nhau và hai góc ở đáy bằng nhau.</li>
+            <li>2. Tam giác cân có một góc bằng 60° là tam giác đều; tam giác vuông cân có hai góc nhọn bằng 45°.</li>
+            <li>3. Đường trung trực của đoạn thẳng phải thỏa mãn đủ 2 điều kiện: vuông góc và đi qua trung điểm.</li>
+            <li>4. Mọi điểm nằm trên đường trung trực của đoạn thẳng thì cách đều hai mút của đoạn thẳng đó (và ngược lại).</li>
+          </ul>
+        </div>
+
+        <div class="final-conclusion">
+          💡 Kết luận: Tam giác cân và đường trung trực luôn gắn bó chặt chẽ: mọi điểm nằm trên đường trung trực của đoạn thẳng AB đều cách đều A, B và tạo thành tam giác cân tại điểm đó.
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ========================================================================
+       HỘP THOẠI XÁC NHẬN CHƠI LẠI TỪ ĐẦU
+       ======================================================================== -->
+  <div id="confirm-modal">
+    <div class="modal-card">
+      <h3>Xác nhận đặt lại trò chơi</h3>
+      <p>Bạn có chắc muốn xóa kết quả và chơi lại từ đầu không?</p>
+      <div class="modal-actions">
+        <button class="btn-outline" onclick="closeResetConfirm()">Hủy</button>
+        <button class="btn-primary" onclick="confirmFullReset()">Đồng ý</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============================================================================
+   1. CẤU HÌNH DỮ LIỆU CHUYÊN MÔN TOÁN 7 (GIÁO VIÊN DỄ DÀNG CHỈNH SỬA TẠI ĐÂY)
+   ============================================================================ */
+const GAME_DATA = {
+  stages: [
+    {
+      id: 0,
+      shortName: "Chặng 1",
+      title: "Chặng 1: Khung nhà cân đối",
+      buildingName: "Khung nhà cân đối",
+      topic: "Nhận diện yếu tố tam giác cân",
+      summaryNote: "Ghi nhớ: Trong tam giác cân, hai cạnh bên bằng nhau giao nhau tại đỉnh cân; cạnh đối diện đỉnh cân là cạnh đáy và hai góc kề cạnh đáy là hai góc ở đáy.",
+      tasks: [
+        {
+          id: "1.1",
+          type: "svg-click-1.1",
+          question: "NV 1.1: Cho tam giác ABC cân tại A (AB = AC = 3 cm, BC = 2 cm). Hãy bấm chọn trực tiếp trên hình vẽ Đỉnh cân và Cạnh đáy của tam giác!",
+          hint: "Chưa chính xác rồi! Gợi ý: Hãy nhìn vào hai cạnh có kí hiệu bằng nhau trên hình vẽ, giao điểm của chúng là đỉnh cân và cạnh đối diện là cạnh đáy.",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Vì AB = AC nên A là đỉnh cân và BC là cạnh đáy của tam giác cân ABC."
+        },
+        {
+          id: "1.2",
+          type: "svg-click-1.2",
+          question: "NV 1.2: Cho tam giác DEF cân tại E đặt ngược (ED = EF). Hãy bấm chọn trực tiếp trên hình vẽ hai góc ở đáy của tam giác DEF!",
+          hint: "Chưa chính xác rồi! Gợi ý: Hãy nhìn vào hai cạnh có kí hiệu bằng nhau ED và EF, giao điểm E là đỉnh cân nên cạnh đối diện DF là cạnh đáy, hai góc kề cạnh DF là hai góc ở đáy.",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Tam giác DEF cân tại E nên cạnh đáy là DF và hai góc ở đáy là góc D và góc F."
+        }
+      ]
+    },
+    {
+      id: 1,
+      shortName: "Chặng 2",
+      title: "Chặng 2: Mái nhà chuẩn góc",
+      buildingName: "Mái nhà chuẩn góc",
+      topic: "Tính góc, cạnh tam giác cân, tam giác đều",
+      summaryNote: "Ghi nhớ: Tam giác cân có hai góc ở đáy bằng nhau (tổng ba góc bằng 180°). Đặc biệt, tam giác cân có một góc bằng 60° là tam giác đều.",
+      tasks: [
+        {
+          id: "2.1",
+          type: "mcq",
+          twoCol: true,
+          svgId: "svg-2.1",
+          question: "NV 2.1: Khung mái nhà △PQR cân tại P (PQ = PR), biết góc ở đáy ∠Q = 65°. Hỏi số đo góc ở đỉnh ∠P bằng bao nhiêu?",
+          options: [
+            { key: "A", text: "65°" },
+            { key: "B", text: "50°" },
+            { key: "C", text: "115°" },
+            { key: "D", text: "55°" }
+          ],
+          correctKey: "B",
+          hint: "Thử tính lại cùng nhóm nhé! Gợi ý: Trong tam giác cân, hai góc ở đáy bằng nhau và tổng ba góc trong một tam giác luôn bằng 180°.",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Vì tam giác PQR cân tại P nên ∠Q = ∠R = 65°, suy ra ∠P = 180° - 2 × 65° = 50°."
+        },
+        {
+          id: "2.2",
+          type: "mcq",
+          twoCol: false,
+          svgId: "svg-2.2",
+          question: "NV 2.2: Mái nhà △DEF cân tại F (FD = FE), biết EF = 4 cm và ∠E = 60°. Kết luận nào sau đây là đúng?",
+          options: [
+            { key: "A", text: "DE = 4 cm, △DEF là tam giác đều." },
+            { key: "B", text: "DE = 8 cm, △DEF là tam giác cân." },
+            { key: "C", text: "DE = 4 cm, △DEF là tam giác vuông cân." },
+            { key: "D", text: "DE = 2 cm, △DEF là tam giác đều." }
+          ],
+          correctKey: "A",
+          hint: "Thử tính lại cùng nhóm nhé! Gợi ý: Trong tam giác cân, hai góc ở đáy bằng nhau và tổng ba góc trong một tam giác luôn bằng 180° (mỗi góc đều bằng 60°).",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Tam giác DEF cân tại F có ∠E = 60° nên là tam giác đều, suy ra ba cạnh bằng nhau: DE = EF = FD = 4 cm."
+        }
+      ]
+    },
+    {
+      id: 2,
+      shortName: "Chặng 3",
+      title: "Chặng 3: Tuyến đường trung trực",
+      buildingName: "Tuyến đường trung trực",
+      topic: "Nhận biết và bắt lỗi đường trung trực",
+      summaryNote: "Ghi nhớ: Đường thẳng d là đường trung trực của đoạn thẳng AB khi và chỉ khi d vuông góc với AB tại trung điểm của AB.",
+      tasks: [
+        {
+          id: "3.1",
+          type: "svg-select-3.1",
+          question: "NV 3.1: Hãy bấm chọn bản vẽ thể hiện đúng đường thẳng d là đường trung trực của đoạn thẳng AB!",
+          hint: "Bản vẽ này chưa đạt chuẩn! Gợi ý: Đường trung trực của đoạn thẳng cần đủ 2 điều kiện: đi qua trung điểm VÀ vuông góc với đoạn thẳng đó.",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Hình 1 thỏa mãn đủ 2 điều kiện: đường thẳng d đi qua trung điểm của AB và vuông góc với AB."
+        },
+        {
+          id: "3.2",
+          type: "mcq",
+          twoCol: false,
+          svgId: "svg-3.2",
+          question: "NV 3.2: Quan sát bản vẽ đoạn thẳng CD và đường thẳng d đi qua trung điểm I của CD (IC = ID) nhưng tạo với CD góc 70°. Vì sao d KHÔNG phải là đường trung trực của CD?",
+          options: [
+            { key: "A", text: "Vì d không đi qua trung điểm của CD." },
+            { key: "B", text: "Vì d không vuông góc với CD." },
+            { key: "C", text: "Vì đoạn thẳng CD quá ngắn." },
+            { key: "D", text: "Vì d chỉ cắt CD tại một điểm." }
+          ],
+          correctKey: "B",
+          hint: "Bản vẽ này chưa đạt chuẩn! Gợi ý: Đường trung trực của đoạn thẳng cần đủ 2 điều kiện: đi qua trung điểm VÀ vuông góc với đoạn thẳng đó.",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Tuy d đi qua trung điểm I của CD nhưng góc tạo thành bằng 70° ≠ 90° nên d không vuông góc với CD."
+        }
+      ]
+    },
+    {
+      id: 3,
+      shortName: "Chặng 4",
+      title: "Chặng 4: Trạm xe bus kết nối",
+      buildingName: "Trạm xe bus kết nối",
+      topic: "Vận dụng tính chất đường trung trực",
+      summaryNote: "Ghi nhớ: Mọi điểm nằm trên đường trung trực của đoạn thẳng thì cách đều hai mút của đoạn thẳng đó (MA = MB).",
+      tasks: [
+        {
+          id: "4.1",
+          type: "bus-stop",
+          question: "NV 4.1: Hãy đặt trạm xe bus M trên con đường thẳng d (bấm chọn điểm neo M1–M5 hoặc kéo thanh trượt) sao cho khoảng cách từ M đến hai khu dân cư A và B bằng nhau (MA = MB)!",
+          hint: "Hiện tại MA ≠ MB nên hai khu dân cư chưa cách đều trạm xe bus. Hãy di chuyển điểm M trên đường d sao cho MA và MB bằng nhau nhé!",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Tại vị trí M3, khoảng cách MA = MB = 3.5 km nên hai khu dân cư A và B cách đều trạm xe bus."
+        },
+        {
+          id: "4.2",
+          type: "mcq",
+          twoCol: false,
+          svgId: "svg-4.2",
+          question: "NV 4.2: Quan sát đường trung trực nét đứt của đoạn thẳng AB vừa hiện ra đi qua điểm M. Vì sao trạm xe bus đặt tại M luôn cách đều hai khu dân cư A và B?",
+          options: [
+            { key: "A", text: "Vì M là trung điểm của con đường d." },
+            { key: "B", text: "Vì M là giao điểm của đường d và đường trung trực của đoạn AB." },
+            { key: "C", text: "Vì M nằm gần khu dân cư A hơn." },
+            { key: "D", text: "Vì M nằm trên đường thẳng đi qua A và B." }
+          ],
+          correctKey: "B",
+          hint: "Gợi ý: Mọi điểm cách đều hai đầu mút A và B đều nằm trên đường nào của đoạn thẳng AB?",
+          successMsg: "Chính xác! Công trình đạt chuẩn. Vì M nằm trên đường trung trực của đoạn thẳng AB nên M cách đều hai đầu mút A và B (MA = MB)."
+        }
+      ]
+    }
+  ],
+
+  /* Dữ liệu ghép cặp Màn hình 5 (Cột phải cố định thứ tự B, C, A) */
+  finalMatch: {
+    left: [
+      { id: "L1", text: "△ABC vuông tại A và có AB = AC", correctRightId: "R_A" },
+      { id: "L2", text: "Điểm M nằm trên đường trung trực của đoạn thẳng AB", correctRightId: "R_B" },
+      { id: "L3", text: "Đường thẳng d vuông góc với đoạn AB tại trung điểm I", correctRightId: "R_C" }
+    ],
+    right: [
+      { id: "R_B", text: "MA = MB (hay △MAB cân tại M)" },
+      { id: "R_C", text: "d là đường trung trực của đoạn thẳng AB" },
+      { id: "R_A", text: "∠B = ∠C = 45°" }
+    ]
+  }
+};
+
+/* ============================================================================
+   2. TRẠNG THÁI TRÒ CHƠI (STATE)
+   ============================================================================ */
+let state = {
+  currentScreen: "intro",
+  stageProgress: [
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 }
+  ],
+  currentStageIdx: 0,
+  currentTaskIdx: 0,
+  currentSessionErrors: 0, // Đếm số lỗi trong lần chơi chặng hiện tại
+  taskSolved: false,
+  showVisualHint: false,
+
+  // Trạng thái lựa chọn của từng dạng bài
+  selectedVertex: null,       // NV 1.1: "A" | "B" | "C"
+  selectedSide: null,         // NV 1.1: "AB" | "AC" | "BC"
+  selectedAngles: [],         // NV 1.2: tối đa 2 góc trong ["D", "E", "F"]
+  selectedOption: null,       // MCQ & NV 3.1
+  busIndex: 0,                // NV 4.1: 0..4 tương ứng M1..M5 (M3 tại index 2 là đúng)
+
+  // Trạng thái Nghiệm thu cuối game
+  matchSelectedLeft: null,
+  matchPairs: {},             // { L1: "R_A", ... }
+  matchWrongLeftIds: []
+};
+
+/* ============================================================================
+   3. ÂM THANH WEB AUDIO API NỘI TUYẾN (MẶC ĐỊNH TẮT, KHÔNG TẢI FILE NGOÀI)
+   ============================================================================ */
+let soundEnabled = false;
+let audioCtx = null;
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const btn = document.getElementById("btn-sound");
+  btn.textContent = soundEnabled ? "🔊 Bật tiếng" : "🔇 Tắt tiếng";
+  if (soundEnabled && !audioCtx) {
+    try {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    } catch (e) {
+      soundEnabled = false;
+    }
+  }
+}
+
+function playTone(type) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    const now = audioCtx.currentTime;
+
+    if (type === "click") {
+      osc.frequency.setValueAtTime(520, now);
+      gain.gain.setValueAtTime(0.08, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.start(now);
+      osc.stop(now + 0.08);
+    } else if (type === "success") {
+      osc.frequency.setValueAtTime(523.25, now);
+      osc.frequency.setValueAtTime(659.25, now + 0.1);
+      osc.frequency.setValueAtTime(783.99, now + 0.2);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+      osc.start(now);
+      osc.stop(now + 0.4);
+    } else if (type === "warn") {
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(280, now);
+      osc.frequency.setValueAtTime(220, now + 0.14);
+      gain.gain.setValueAtTime(0.1, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+      osc.start(now);
+      osc.stop(now + 0.3);
+    }
+  } catch (e) {}
+}
+
+/* ============================================================================
+   4. ĐIỀU HƯỚNG 6 MÀN HÌNH & CẬP NHẬT THANH TRẠNG THÁI
+   ============================================================================ */
+function updateHeader() {
+  const totalStars = state.stageProgress.reduce((sum, s) => sum + s.stars, 0);
+  document.getElementById("total-stars-display").textContent = `${totalStars}/12`;
+
+  const btnToMap = document.getElementById("btn-to-map");
+  const progressBadge = document.getElementById("header-progress");
+
+  if (state.currentScreen === "intro") {
+    btnToMap.style.display = "none";
+    progressBadge.textContent = "Toán 7 • Tam giác cân & Đường trung trực";
+  } else if (state.currentScreen === "map") {
+    btnToMap.style.display = "none";
+    progressBadge.textContent = "Bản đồ Thành phố Cân Bằng";
+  } else if (state.currentScreen === "play") {
+    btnToMap.style.display = "inline-flex";
+    const st = GAME_DATA.stages[state.currentStageIdx];
+    progressBadge.textContent = `${st.title} – Nhiệm vụ ${state.currentTaskIdx + 1}/2`;
+  } else if (state.currentScreen === "stage-clear") {
+    btnToMap.style.display = "inline-flex";
+    const st = GAME_DATA.stages[state.currentStageIdx];
+    progressBadge.textContent = `Hoàn thành ${st.shortName}`;
+  } else if (state.currentScreen === "final-test") {
+    btnToMap.style.display = "inline-flex";
+    progressBadge.textContent = "Nhiệm vụ Nghiệm thu cuối game";
+  } else if (state.currentScreen === "summary") {
+    btnToMap.style.display = "inline-flex";
+    progressBadge.textContent = "Tổng kết & Kết luận kiến thức";
+  }
+}
+
+function goToScreen(screenName) {
+  playTone("click");
+  state.currentScreen = screenName;
+  document.querySelectorAll(".screen").forEach(el => el.classList.remove("active"));
+  document.getElementById(`screen-${screenName}`).classList.add("active");
+  updateHeader();
+
+  if (screenName === "map") renderMapScreen();
+  if (screenName === "final-test") renderFinalMatch();
+  if (screenName === "summary") renderSummaryScreen();
+}
+
+function startGame() {
+  goToScreen("map");
+}
+
+/* ============================================================================
+   5. MÀN HÌNH 2: BẢN ĐỒ THÀNH PHỐ CÂN BẰNG
+   ============================================================================ */
+function getBuildingThumbnailSVG(stageIdx) {
+  if (stageIdx === 0) {
+    // Khung nhà cân đối
+    return `<svg viewBox="0 0 180 120" width="160" height="110">
+      <rect x="42" y="55" width="96" height="52" rx="4" fill="#DBEAFE" stroke="#1E40AF" stroke-width="2.5"/>
+      <polygon points="34,55 90,15 146,55" fill="#FDE68A" stroke="#1E40AF" stroke-width="2.5"/>
+      <line x1="58" y1="32" x2="65" y2="39" stroke="#1E40AF" stroke-width="2.5"/>
+      <line x1="122" y1="32" x2="115" y2="39" stroke="#1E40AF" stroke-width="2.5"/>
+      <rect x="78" y="75" width="24" height="32" fill="#FFFFFF" stroke="#1E40AF" stroke-width="2"/>
+    </svg>`;
+  }
+  if (stageIdx === 1) {
+    // Mái nhà chuẩn góc
+    return `<svg viewBox="0 0 180 120" width="160" height="110">
+      <polygon points="25,85 90,22 155,85" fill="#F59E0B" stroke="#1E40AF" stroke-width="3"/>
+      <path d="M45,85 A22,22 0 0,0 53,68" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+      <path d="M135,85 A22,22 0 0,1 127,68" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+      <rect x="38" y="85" width="104" height="22" fill="#E2E8F0" stroke="#1E40AF" stroke-width="2"/>
+    </svg>`;
+  }
+  if (stageIdx === 2) {
+    // Tuyến đường trung trực
+    return `<svg viewBox="0 0 180 120" width="160" height="110">
+      <line x1="25" y1="65" x2="155" y2="65" stroke="#1E40AF" stroke-width="3.5"/>
+      <line x1="90" y1="15" x2="90" y2="108" stroke="#0F766E" stroke-width="3"/>
+      <rect x="90" y="53" width="12" height="12" fill="none" stroke="#0F766E" stroke-width="2"/>
+      <line x1="56" y1="59" x2="56" y2="71" stroke="#1E40AF" stroke-width="2.5"/>
+      <line x1="124" y1="59" x2="124" y2="71" stroke="#1E40AF" stroke-width="2.5"/>
+    </svg>`;
+  }
+  // Trạm xe bus kết nối
+  return `<svg viewBox="0 0 180 120" width="160" height="110">
+    <line x1="20" y1="60" x2="160" y2="60" stroke="#64748B" stroke-width="4" stroke-dasharray="6 4"/>
+    <circle cx="90" cy="24" r="9" fill="#1E40AF"/>
+    <circle cx="90" cy="96" r="9" fill="#1E40AF"/>
+    <line x1="90" y1="24" x2="90" y2="96" stroke="#0F766E" stroke-width="2" stroke-dasharray="4 3"/>
+    <rect x="74" y="47" width="32" height="26" rx="6" fill="#F59E0B" stroke="#1E40AF" stroke-width="2.5"/>
+  </svg>`;
+}
+
+function renderMapScreen() {
+  const container = document.getElementById("map-cards-container");
+  container.innerHTML = "";
+
+  // Xác định chặng hiện tại chưa hoàn thành đầu tiên
+  const firstIncomplete = state.stageProgress.findIndex(s => !s.completed);
+
+  GAME_DATA.stages.forEach((stage, idx) => {
+    const prog = state.stageProgress[idx];
+    const isUnlocked = prog.completed || idx === firstIncomplete || firstIncomplete === -1;
+
+    const card = document.createElement("div");
+    card.className = "building-card" + (prog.completed ? " completed" : (isUnlocked ? " unlocked" : ""));
+    card.onclick = () => enterStage(idx);
+
+    let badgeText = "🔒 Chưa tới lượt";
+    if (prog.completed) badgeText = "✅ Đã hoàn thành";
+    else if (isUnlocked) badgeText = "▶ Sẵn sàng";
+
+    let starsHtml = "";
+    for (let s = 1; s <= 3; s++) {
+      starsHtml += `<span class="${s <= prog.stars ? "filled" : ""}">★</span>`;
+    }
+
+    card.innerHTML = `
+      <span class="lock-badge">${badgeText}</span>
+      <div style="margin-top:16px;">
+        <div style="font-size:14px; font-weight:800; color:var(--color-primary);">${stage.shortName}</div>
+        <div class="building-title">${stage.buildingName}</div>
+      </div>
+      <div class="building-svg-wrap">
+        ${getBuildingThumbnailSVG(idx)}
+      </div>
+      <div>
+        <div class="building-sub">${stage.topic}</div>
+        <div class="card-stars">${starsHtml}</div>
+      </div>
+    `;
+    container.appendChild(card);
+  });
+
+  // Cập nhật nút vào Nhiệm vụ Nghiệm thu
+  const allDone = state.stageProgress.every(s => s.completed);
+  const btnFinal = document.getElementById("btn-enter-final");
+  if (allDone) {
+    btnFinal.className = "btn-amber";
+    btnFinal.innerHTML = "🏆 Vào nhiệm vụ Nghiệm thu";
+  } else {
+    btnFinal.className = "btn-outline";
+    btnFinal.innerHTML = "📋 Vào nhiệm vụ Nghiệm thu (Có thể mở sau khi xong 4 chặng)";
+  }
+}
+
+/* ============================================================================
+   6. ĐIỀU KHIỂN CHẶNG CHƠI & NHIỆM VỤ (CHẶNG 1 - 4)
+   ============================================================================ */
+function enterStage(stageIdx) {
+  state.currentStageIdx = stageIdx;
+  state.currentTaskIdx = 0;
+  state.currentSessionErrors = 0;
+  prepareTaskState();
+  goToScreen("play");
+  renderCurrentTask();
+}
+
+function prepareTaskState() {
+  state.taskSolved = false;
+  state.showVisualHint = false;
+  state.selectedVertex = null;
+  state.selectedSide = null;
+  state.selectedAngles = [];
+  state.selectedOption = null;
+  state.busIndex = 0; // Mặc định đặt ở M1 (chưa đúng, học sinh tự kéo/chọn đến M3)
+}
+
+function renderCurrentTask() {
+  updateHeader();
+  const stage = GAME_DATA.stages[state.currentStageIdx];
+  const task = stage.tasks[state.currentTaskIdx];
+
+  document.getElementById("question-text").textContent = task.question;
+  setFeedback("neutral", "💡", "Hãy quan sát kỹ bản vẽ hình học bên trái và thực hiện yêu cầu nhé!");
+
+  const btnCheck = document.getElementById("btn-check");
+  btnCheck.className = "btn-primary";
+  btnCheck.innerHTML = "✔️ Kiểm tra";
+
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function setFeedback(type, icon, text) {
+  const box = document.getElementById("feedback-box");
+  box.className = `feedback-box ${type}`;
+  document.getElementById("feedback-icon").textContent = icon;
+  document.getElementById("feedback-text").textContent = text;
+}
+
+/* ============================================================================
+   7. DỰNG HÌNH VẼ SVG CHÍNH XÁC TOÁN HỌC CHO TỪNG NHIỆM VỤ
+   ============================================================================ */
+function renderTaskSVG(task) {
+  const container = document.getElementById("svg-canvas-container");
+
+  // --- NV 1.1: Tam giác ABC cân tại A đặt nghiêng (AB = AC = 3 cm, BC = 2 cm) ---
+  // Tọa độ kiểm chứng toán học:
+  // B(175, 320), C(325, 220) -> vector BC = (150, -100), |BC| = sqrt(150^2 + 100^2) = 180.28 px (tương ứng 2 cm)
+  // Trung điểm M của BC = (250, 270). Pháp tuyến đơn vị hướng lên trái: (100, 150) / 180.28
+  // Chiều cao h = sqrt(3^2 - 1^2) = sqrt(8) = 2.8284 cm -> 2.8284 * (180.28 / 2) = 254.95 px
+  // A = (250 - 254.95 * 100/180.28, 270 - 254.95 * 150/180.28) = (108.6, 57.9)
+  // Kiểm tra: |AB|^2 = (175-108.6)^2 + (320-57.9)^2 = 4409 + 68696 = 73105
+  //           |AC|^2 = (325-108.6)^2 + (220-57.9)^2 = 46829 + 26276 = 73105 -> AB = AC chính xác tuyệt đối!
+  if (task.type === "svg-click-1.1") {
+    const A = { x: 109, y: 58 };
+    const B = { x: 175, y: 320 };
+    const C = { x: 325, y: 220 };
+
+    const sideColor = (side) => {
+      if (state.taskSolved && side === "BC") return "#16A34A";
+      if (state.selectedSide === side) return "#1E40AF";
+      if (state.showVisualHint && (side === "AB" || side === "AC")) return "#F59E0B";
+      return "#334155";
+    };
+    const sideWidth = (side) => (state.selectedSide === side || (state.showVisualHint && side !== "BC")) ? 6 : 3.5;
+
+    const vertexFill = (v) => {
+      if (state.taskSolved && v === "A") return "#16A34A";
+      if (state.selectedVertex === v) return "#1E40AF";
+      return "#FFFFFF";
+    };
+    const vertexStroke = (v) => {
+      if (state.taskSolved && v === "A") return "#15803D";
+      if (state.selectedVertex === v) return "#1E40AF";
+      return "#0F766E";
+    };
+
+    container.innerHTML = `
+      <svg viewBox="0 0 460 380">
+        <!-- Lưới tọa độ kiến trúc mờ -->
+        <defs>
+          <pattern id="grid1" width="30" height="30" patternUnits="userSpaceOnUse">
+            <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#F1F5F9" stroke-width="1.5"/>
+          </pattern>
+        </defs>
+        <rect width="460" height="380" fill="url(#grid1)"/>
+
+        <!-- Tô nền tam giác -->
+        <polygon points="${A.x},${A.y} ${B.x},${B.y} ${C.x},${C.y}" fill="#EFF6FF" opacity="0.65"/>
+
+        <!-- 3 cạnh hiển thị -->
+        <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="${sideColor('AB')}" stroke-width="${sideWidth('AB')}" stroke-linecap="round"/>
+        <line x1="${A.x}" y1="${A.y}" x2="${C.x}" y2="${C.y}" stroke="${sideColor('AC')}" stroke-width="${sideWidth('AC')}" stroke-linecap="round"/>
+        <line x1="${B.x}" y1="${B.y}" x2="${C.x}" y2="${C.y}" stroke="${sideColor('BC')}" stroke-width="${sideWidth('BC')}" stroke-linecap="round"/>
+
+        <!-- Kí hiệu 1 gạch bằng nhau trên AB và AC -->
+        <line x1="133" y1="191" x2="151" y2="187" stroke="#0F766E" stroke-width="3"/>
+        <line x1="211" y1="147" x2="223" y2="131" stroke="#0F766E" stroke-width="3"/>
+
+        <!-- Nhãn số đo -->
+        <text x="90" y="205" fill="#0F766E" font-size="18" font-weight="bold">3 cm</text>
+        <text x="235" y="130" fill="#0F766E" font-size="18" font-weight="bold">3 cm</text>
+        <text x="260" y="295" fill="#0F766E" font-size="18" font-weight="bold">2 cm</text>
+
+        <!-- Vùng bấm ẩn rộng cho 3 cạnh -->
+        <line class="svg-clickable" x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="transparent" stroke-width="22" onclick="selectSide11('AB')"/>
+        <line class="svg-clickable" x1="${A.x}" y1="${A.y}" x2="${C.x}" y2="${C.y}" stroke="transparent" stroke-width="22" onclick="selectSide11('AC')"/>
+        <line class="svg-clickable" x1="${B.x}" y1="${B.y}" x2="${C.x}" y2="${C.y}" stroke="transparent" stroke-width="22" onclick="selectSide11('BC')"/>
+
+        <!-- 3 Đỉnh (vùng bấm bán kính >= 22px) -->
+        <g class="svg-clickable" onclick="selectVertex11('A')">
+          <circle cx="${A.x}" cy="${A.y}" r="24" fill="transparent"/>
+          <circle cx="${A.x}" cy="${A.y}" r="10" fill="${vertexFill('A')}" stroke="${vertexStroke('A')}" stroke-width="3.5"/>
+          <text x="${A.x - 28}" y="${A.y - 6}" fill="#0F172A" font-size="22" font-weight="800">A</text>
+        </g>
+        <g class="svg-clickable" onclick="selectVertex11('B')">
+          <circle cx="${B.x}" cy="${B.y}" r="24" fill="transparent"/>
+          <circle cx="${B.x}" cy="${B.y}" r="10" fill="${vertexFill('B')}" stroke="${vertexStroke('B')}" stroke-width="3.5"/>
+          <text x="${B.x - 28}" y="${B.y + 18}" fill="#0F172A" font-size="22" font-weight="800">B</text>
+        </g>
+        <g class="svg-clickable" onclick="selectVertex11('C')">
+          <circle cx="${C.x}" cy="${C.y}" r="24" fill="transparent"/>
+          <circle cx="${C.x}" cy="${C.y}" r="10" fill="${vertexFill('C')}" stroke="${vertexStroke('C')}" stroke-width="3.5"/>
+          <text x="${C.x + 16}" y="${C.y + 10}" fill="#0F172A" font-size="22" font-weight="800">C</text>
+        </g>
+
+        <text x="230" y="362" text-anchor="middle" fill="#64748B" font-size="16" font-weight="600">
+          Bấm trực tiếp vào điểm đỉnh và cạnh trên hình vẽ
+        </text>
+      </svg>
+    `;
+    return;
+  }
+
+  // --- NV 1.2: Tam giác DEF cân tại E đặt ngược (đỉnh E hướng xuống dưới), ED = EF ---
+  // D(95, 85), F(365, 85), E(230, 310) -> ED = sqrt(135^2 + 225^2) = 262.4 px, EF = 262.4 px
+  if (task.type === "svg-click-1.2") {
+    const D = { x: 95, y: 85 };
+    const F = { x: 365, y: 85 };
+    const E = { x: 230, y: 310 };
+
+    const isSelected = (ang) => state.selectedAngles.includes(ang);
+    const angleFill = (ang) => {
+      if (state.taskSolved && (ang === "D" || ang === "F")) return "#22C55E";
+      if (isSelected(ang)) return "#3B82F6";
+      return "#E2E8F0";
+    };
+    const angleStroke = (ang) => {
+      if (state.taskSolved && (ang === "D" || ang === "F")) return "#15803D";
+      if (isSelected(ang)) return "#1E40AF";
+      return "#64748B";
+    };
+
+    const hintStroke = state.showVisualHint ? "#F59E0B" : "#1E40AF";
+    const hintWidth = state.showVisualHint ? 5.5 : 3.5;
+
+    container.innerHTML = `
+      <svg viewBox="0 0 460 380">
+        <polygon points="${D.x},${D.y} ${F.x},${F.y} ${E.x},${E.y}" fill="#F8FAFC"/>
+
+        <!-- Quạt cung góc tương tác lớn dễ bấm -->
+        <!-- Góc D -->
+        <g class="svg-clickable" onclick="toggleAngle12('D')">
+          <path d="M 95,85 L 145,85 A 50,50 0 0,1 120.7,127.9 Z" fill="${angleFill('D')}" fill-opacity="0.55" stroke="${angleStroke('D')}" stroke-width="3"/>
+          <circle cx="118" cy="102" r="24" fill="transparent"/>
+        </g>
+
+        <!-- Góc F -->
+        <g class="svg-clickable" onclick="toggleAngle12('F')">
+          <path d="M 365,85 L 339.3,127.9 A 50,50 0 0,1 315,85 Z" fill="${angleFill('F')}" fill-opacity="0.55" stroke="${angleStroke('F')}" stroke-width="3"/>
+          <circle cx="342" cy="102" r="24" fill="transparent"/>
+        </g>
+
+        <!-- Góc E -->
+        <g class="svg-clickable" onclick="toggleAngle12('E')">
+          <path d="M 230,310 L 204.3,267.1 A 50,50 0 0,1 255.7,267.1 Z" fill="${angleFill('E')}" fill-opacity="0.55" stroke="${angleStroke('E')}" stroke-width="3"/>
+          <circle cx="230" cy="282" r="24" fill="transparent"/>
+        </g>
+
+        <!-- Các cạnh tam giác -->
+        <line x1="${D.x}" y1="${D.y}" x2="${F.x}" y2="${F.y}" stroke="#1E40AF" stroke-width="3.5"/>
+        <line x1="${D.x}" y1="${D.y}" x2="${E.x}" y2="${E.y}" stroke="${hintStroke}" stroke-width="${hintWidth}"/>
+        <line x1="${F.x}" y1="${F.y}" x2="${E.x}" y2="${E.y}" stroke="${hintStroke}" stroke-width="${hintWidth}"/>
+
+        <!-- Kí hiệu 2 gạch bằng nhau trên ED và EF -->
+        <line x1="152" y1="194" x2="168" y2="184" stroke="#0F766E" stroke-width="2.5"/>
+        <line x1="157" y1="202" x2="173" y2="192" stroke="#0F766E" stroke-width="2.5"/>
+
+        <line x1="308" y1="194" x2="292" y2="184" stroke="#0F766E" stroke-width="2.5"/>
+        <line x1="303" y1="202" x2="287" y2="192" stroke="#0F766E" stroke-width="2.5"/>
+
+        <!-- Đỉnh và tên đỉnh -->
+        <circle cx="${D.x}" cy="${D.y}" r="6" fill="#1E40AF"/>
+        <text x="68" y="82" fill="#0F172A" font-size="22" font-weight="800">D</text>
+
+        <circle cx="${F.x}" cy="${F.y}" r="6" fill="#1E40AF"/>
+        <text x="378" y="82" fill="#0F172A" font-size="22" font-weight="800">F</text>
+
+        <circle cx="${E.x}" cy="${E.y}" r="6" fill="#1E40AF"/>
+        <text x="223" y="340" fill="#0F172A" font-size="22" font-weight="800">E</text>
+
+        <text x="230" y="368" text-anchor="middle" fill="#64748B" font-size="16" font-weight="600">
+          Bấm vào cung góc (D, E hoặc F) trên hình vẽ để chọn
+        </text>
+      </svg>
+    `;
+    return;
+  }
+
+  // --- NV 2.1: Mái nhà PQR cân tại P, góc Q = 65 độ ---
+  if (task.svgId === "svg-2.1") {
+    const P = { x: 230, y: 65 };
+    const Q = { x: 105, y: 280 };
+    const R = { x: 355, y: 280 };
+    const hintR = state.showVisualHint;
+
+    container.innerHTML = `
+      <svg viewBox="0 0 460 360">
+        <!-- Tường nhà minh họa mờ phía dưới -->
+        <rect x="125" y="280" width="210" height="55" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+        <!-- Mái nhà tam giác PQR -->
+        <polygon points="${P.x},${P.y} ${Q.x},${Q.y} ${R.x},${R.y}" fill="#FEF3C7" stroke="#1E40AF" stroke-width="3.5"/>
+
+        <!-- Cung góc Q = 65° -->
+        <path d="M 105,280 L 145,280 A 40,40 0 0,0 125.1,245.4 Z" fill="#0F766E" fill-opacity="0.25" stroke="#0F766E" stroke-width="2.5"/>
+        <text x="150" y="266" fill="#0F766E" font-size="19" font-weight="800">65°</text>
+
+        <!-- Cung góc R (hiện 65° khi bật gợi ý) -->
+        <path d="M 355,280 L 334.9,245.4 A 40,40 0 0,0 315,280 Z" fill="${hintR ? '#F59E0B' : '#CBD5E1'}" fill-opacity="0.35" stroke="${hintR ? '#D97706' : '#64748B'}" stroke-width="2.5"/>
+        ${hintR ? `<text x="275" y="266" fill="#C2410C" font-size="19" font-weight="800">65°</text>` : ''}
+
+        <!-- Cung góc P (?) -->
+        <path d="M 230,65 L 210,99.6 A 40,40 0 0,0 250,99.6 Z" fill="#3B82F6" fill-opacity="0.25" stroke="#1E40AF" stroke-width="2.5"/>
+        <text x="223" y="130" fill="#1E40AF" font-size="22" font-weight="800">?</text>
+
+        <!-- Kí hiệu PQ = PR -->
+        <line x1="158" y1="168" x2="174" y2="177" stroke="#1E40AF" stroke-width="3"/>
+        <line x1="302" y1="168" x2="286" y2="177" stroke="#1E40AF" stroke-width="3"/>
+
+        <!-- Tên đỉnh -->
+        <text x="223" y="48" fill="#0F172A" font-size="22" font-weight="800">P</text>
+        <text x="78" y="290" fill="#0F172A" font-size="22" font-weight="800">Q</text>
+        <text x="366" y="290" fill="#0F172A" font-size="22" font-weight="800">R</text>
+      </svg>
+    `;
+    return;
+  }
+
+  // --- NV 2.2: Mái nhà DEF cân tại F, EF = 4 cm, góc E = 60 độ (Tam giác đều chuẩn) ---
+  if (task.svgId === "svg-2.2") {
+    // Tam giác đều cạnh 240px: D(110, 275), E(350, 275), F(230, 67.2)
+    const D = { x: 110, y: 275 };
+    const E = { x: 350, y: 275 };
+    const F = { x: 230, y: 67 };
+    const hint = state.showVisualHint;
+
+    container.innerHTML = `
+      <svg viewBox="0 0 460 360">
+        <rect x="130" y="275" width="200" height="55" fill="#F1F5F9" stroke="#94A3B8" stroke-width="2"/>
+        <polygon points="${D.x},${D.y} ${E.x},${E.y} ${F.x},${F.y}" fill="#DBEAFE" stroke="#1E40AF" stroke-width="3.5"/>
+
+        <!-- Góc E = 60° -->
+        <path d="M 350,275 L 330,240.4 A 40,40 0 0,0 310,275 Z" fill="#0F766E" fill-opacity="0.28" stroke="#0F766E" stroke-width="2.5"/>
+        <text x="272" y="262" fill="#0F766E" font-size="19" font-weight="800">60°</text>
+
+        <!-- Gợi ý góc D = 60° -->
+        ${hint ? `
+          <path d="M 110,275 L 150,275 A 40,40 0 0,0 130,240.4 Z" fill="#F59E0B" fill-opacity="0.35" stroke="#D97706" stroke-width="2.5"/>
+          <text x="155" y="262" fill="#C2410C" font-size="19" font-weight="800">60°</text>
+        ` : ''}
+
+        <!-- Kí hiệu FD = FE -->
+        <line x1="162" y1="166" x2="178" y2="176" stroke="#1E40AF" stroke-width="3"/>
+        <line x1="298" y1="166" x2="282" y2="176" stroke="#1E40AF" stroke-width="3"/>
+
+        <!-- Số đo EF = 4 cm -->
+        <text x="304" y="165" fill="#0F766E" font-size="19" font-weight="800">4 cm</text>
+        <text x="215" y="302" fill="#1E40AF" font-size="19" font-weight="800">DE = ?</text>
+
+        <text x="223" y="48" fill="#0F172A" font-size="22" font-weight="800">F</text>
+        <text x="84" y="285" fill="#0F172A" font-size="22" font-weight="800">D</text>
+        <text x="362" y="285" fill="#0F172A" font-size="22" font-weight="800">E</text>
+      </svg>
+    `;
+    return;
+  }
+
+  // --- NV 3.1: 3 khung hình SVG đặt ngang chọn đường trung trực đúng ---
+  if (task.type === "svg-select-3.1") {
+    const cards = [
+      { id: 1, title: "Hình 1" },
+      { id: 2, title: "Hình 2" },
+      { id: 3, title: "Hình 3" }
+    ];
+
+    let inner = `<svg viewBox="0 0 660 350">`;
+    cards.forEach((c, i) => {
+      const ox = 15 + i * 215;
+      const isSel = state.selectedOption === c.id;
+      let strokeCol = "#CBD5E1";
+      let bgCol = "#FFFFFF";
+      if (state.taskSolved && c.id === 1) {
+        strokeCol = "#22C55E";
+        bgCol = "#DCFCE7";
+      } else if (isSel) {
+        strokeCol = "#1E40AF";
+        bgCol = "#DBEAFE";
+      }
+
+      inner += `
+        <g class="svg-clickable" onclick="selectOption31(${c.id})">
+          <rect x="${ox}" y="20" width="200" height="310" rx="14" fill="${bgCol}" stroke="${strokeCol}" stroke-width="${isSel || (state.taskSolved && c.id === 1) ? 4 : 2.5}"/>
+          <text x="${ox + 100}" y="52" text-anchor="middle" fill="#1E40AF" font-size="20" font-weight="800">${c.title}</text>
+      `;
+
+      // Đoạn AB chung cho cả 3 hình: A(ox+30, 185), B(ox+170, 185), trung điểm tại ox+100
+      inner += `
+        <line x1="${ox + 30}" y1="185" x2="${ox + 170}" y2="185" stroke="#0F172A" stroke-width="3.5"/>
+        <circle cx="${ox + 30}" cy="185" r="4.5" fill="#0F172A"/>
+        <circle cx="${ox + 170}" cy="185" r="4.5" fill="#0F172A"/>
+        <text x="${ox + 22}" y="212" fill="#0F172A" font-size="18" font-weight="800">A</text>
+        <text x="${ox + 164}" y="212" fill="#0F172A" font-size="18" font-weight="800">B</text>
+      `;
+
+      if (c.id === 1) {
+        // Hình 1 (Đúng): Qua trung điểm (ox+100) và vuông góc
+        inner += `
+          <line x1="${ox + 100}" y1="80" x2="${ox + 100}" y2="290" stroke="#0F766E" stroke-width="3.5"/>
+          <text x="${ox + 110}" y="95" fill="#0F766E" font-size="18" font-weight="800">d</text>
+          <!-- Kí hiệu góc vuông -->
+          <polyline points="${ox + 100},169 ${ox + 116},169 ${ox + 116},185" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+          <!-- Kí hiệu 2 đoạn bằng nhau -->
+          <line x1="${ox + 65}" y1="178" x2="${ox + 65}" y2="192" stroke="#1E40AF" stroke-width="2.5"/>
+          <line x1="${ox + 135}" y1="178" x2="${ox + 135}" y2="192" stroke="#1E40AF" stroke-width="2.5"/>
+        `;
+      } else if (c.id === 2) {
+        // Hình 2 (Sai): Qua trung điểm (ox+100) nhưng nghiêng không vuông góc
+        inner += `
+          <line x1="${ox + 55}" y1="85" x2="${ox + 145}" y2="285" stroke="#0F766E" stroke-width="3.5"/>
+          <text x="${ox + 65}" y="95" fill="#0F766E" font-size="18" font-weight="800">d</text>
+          <!-- Kí hiệu 2 đoạn bằng nhau -->
+          <line x1="${ox + 65}" y1="178" x2="${ox + 65}" y2="192" stroke="#1E40AF" stroke-width="2.5"/>
+          <line x1="${ox + 135}" y1="178" x2="${ox + 135}" y2="192" stroke="#1E40AF" stroke-width="2.5"/>
+        `;
+        if (state.showVisualHint && isSel) {
+          inner += `<circle cx="${ox + 100}" cy="185" r="24" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-dasharray="5 4"/>`;
+        }
+      } else if (c.id === 3) {
+        // Hình 3 (Sai): Vuông góc nhưng cắt lệch tại ox+62, không qua trung điểm
+        inner += `
+          <line x1="${ox + 62}" y1="80" x2="${ox + 62}" y2="290" stroke="#0F766E" stroke-width="3.5"/>
+          <text x="${ox + 72}" y="95" fill="#0F766E" font-size="18" font-weight="800">d</text>
+          <!-- Kí hiệu góc vuông -->
+          <polyline points="${ox + 62},169 ${ox + 78},169 ${ox + 78},185" fill="none" stroke="#0F766E" stroke-width="2.5"/>
+        `;
+        if (state.showVisualHint && isSel) {
+          inner += `<circle cx="${ox + 62}" cy="185" r="24" fill="none" stroke="#EA580C" stroke-width="3.5" stroke-dasharray="5 4"/>`;
+        }
+      }
+
+      inner += `</g>`;
+    });
+    inner += `</svg>`;
+    container.innerHTML = inner;
+    return;
+  }
+
+  // --- NV 3.2: Đoạn CD và đường d qua trung điểm I nhưng góc 70 độ ---
+  if (task.svgId === "svg-3.2") {
+    // I(230, 190). Đường d nghiêng 70° so với phương ngang CD:
+    // vector (cos 70°, -sin 70°) = (0.342, -0.940) -> dài 135px mỗi phía: (276, 63) đến (184, 317)
+    const hint = state.showVisualHint;
+    container.innerHTML = `
+      <svg viewBox="0 0 460 360">
+        <!-- Đoạn thẳng CD -->
+        <line x1="75" y1="190" x2="385" y2="190" stroke="#0F172A" stroke-width="4"/>
+        <circle cx="75" cy="190" r="5.5" fill="#0F172A"/>
+        <circle cx="385" cy="190" r="5.5" fill="#0F172A"/>
+        <text x="54" y="196" fill="#0F172A" font-size="22" font-weight="800">C</text>
+        <text x="396" y="196" fill="#0F172A" font-size="22" font-weight="800">D</text>
+
+        <!-- Đường thẳng d qua trung điểm I(230, 190) tạo góc 70° -->
+        <line x1="276" y1="63" x2="184" y2="317" stroke="#0F766E" stroke-width="3.5"/>
+        <text x="286" y="75" fill="#0F766E" font-size="20" font-weight="800">d</text>
+
+        <!-- Trung điểm I -->
+        <circle cx="230" cy="190" r="5" fill="#1E40AF"/>
+        <text x="212" y="218" fill="#1E40AF" font-size="20" font-weight="800">I</text>
+
+        <!-- Kí hiệu IC = ID -->
+        <line x1="152" y1="182" x2="152" y2="198" stroke="#1E40AF" stroke-width="3"/>
+        <line x1="308" y1="182" x2="308" y2="198" stroke="#1E40AF" stroke-width="3"/>
+
+        <!-- Cung góc 70° chính xác toán học -->
+        <path d="M 272,190 A 42,42 0 0,0 244.4,150.5" fill="none" stroke="${hint ? '#EA580C' : '#0F766E'}" stroke-width="${hint ? 4.5 : 3}"/>
+        <text x="258" y="162" fill="${hint ? '#C2410C' : '#0F766E'}" font-size="20" font-weight="800">70°</text>
+        ${hint ? `<circle cx="255" cy="168" r="34" fill="none" stroke="#F97316" stroke-width="3" stroke-dasharray="6 4"/>` : ''}
+      </svg>
+    `;
+    return;
+  }
+
+  // --- NV 4.1 & 4.2: Bản đồ trạm xe bus trên đường d nối hai khu dân cư A, B ---
+  // Tọa độ toán học chính xác:
+  // A(130, 110), B(330, 110) -> Đường trung trực của AB là đường thẳng đứng x = 230!
+  // Con đường d là đường thẳng xiên đi qua M3(230, 235):
+  // M1(90, 270), M2(160, 252.5), M3(230, 235), M4(300, 217.5), M5(370, 200)
+  // Kiểm chứng:
+  // Tại M3(230, 235): d(M3, A) = sqrt((230-130)^2 + (235-110)^2) = sqrt(10000 + 15625) = sqrt(25625) = 160.08 px -> 3.5 km
+  //                   d(M3, B) = sqrt((230-330)^2 + (235-110)^2) = sqrt(10000 + 15625) = sqrt(25625) = 160.08 px -> 3.5 km (MA = MB!)
+  // Tại M1(90, 270):  MA = 164.9 px -> 3.6 km; MB = 288.4 px -> 6.3 km
+  // Tại M2(160, 252.5): MA = 145.6 px -> 3.2 km; MB = 221.8 px -> 4.8 km
+  // Tại M4(300, 217.5): MA = 201.1 px -> 4.4 km; MB = 111.6 px -> 2.4 km
+  // Tại M5(370, 200): MA = 256.3 px -> 5.6 km; MB = 98.5 px -> 2.2 km
+  if (task.type === "bus-stop" || task.svgId === "svg-4.2") {
+    const A = { x: 130, y: 110 };
+    const B = { x: 330, y: 110 };
+    const points = [
+      { label: "M1", x: 90, y: 270 },
+      { label: "M2", x: 160, y: 252.5 },
+      { label: "M3", x: 230, y: 235 },
+      { label: "M4", x: 300, y: 217.5 },
+      { label: "M5", x: 370, y: 200 }
+    ];
+
+    const activeIdx = task.svgId === "svg-4.2" ? 2 : state.busIndex;
+    const M = points[activeIdx];
+    const scale = 3.5 / Math.hypot(230 - 130, 235 - 110);
+    const distA = (Math.hypot(M.x - A.x, M.y - A.y) * scale).toFixed(1);
+    const distB = (Math.hypot(M.x - B.x, M.y - B.y) * scale).toFixed(1);
+    const isEqual = activeIdx === 2;
+
+    const showPerpBisector = (task.type === "bus-stop" && state.taskSolved) || task.svgId === "svg-4.2";
+
+    let svg = `
+      <svg viewBox="0 0 460 360">
+        <!-- Nền khu quy hoạch xanh mát -->
+        <rect x="10" y="10" width="440" height="340" rx="14" fill="#F0FDFA"/>
+
+        <!-- Đoạn nối A và B mờ -->
+        <line x1="${A.x}" y1="${A.y}" x2="${B.x}" y2="${B.y}" stroke="#94A3B8" stroke-width="2" stroke-dasharray="4 4"/>
+
+        <!-- Đường trung trực của AB hiện ra khi đặt đúng M3 hoặc ở NV 4.2 -->
+        ${showPerpBisector ? `
+          <line x1="230" y1="35" x2="230" y2="325" stroke="#1E40AF" stroke-width="3" stroke-dasharray="8 5"/>
+          <polyline points="230,96 244,96 244,110" fill="none" stroke="#1E40AF" stroke-width="2.5"/>
+          <line x1="180" y1="103" x2="180" y2="117" stroke="#1E40AF" stroke-width="2.5"/>
+          <line x1="280" y1="103" x2="280" y2="117" stroke="#1E40AF" stroke-width="2.5"/>
+          <text x="238" y="52" fill="#1E40AF" font-size="15" font-weight="800">Đường trung trực của AB</text>
+        ` : ''}
+
+        <!-- Con đường thẳng d -->
+        <line x1="30" y1="285" x2="430" y2="185" stroke="#475569" stroke-width="10" stroke-linecap="round"/>
+        <line x1="30" y1="285" x2="430" y2="185" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="10 8"/>
+        <text x="415" y="172" fill="#334155" font-size="20" font-weight="800">d</text>
+
+        <!-- Hai đoạn nét đứt MA và MB -->
+        <line x1="${M.x}" y1="${M.y}" x2="${A.x}" y2="${A.y}" stroke="${isEqual ? '#16A34A' : '#EA580C'}" stroke-width="3" stroke-dasharray="6 4"/>
+        <line x1="${M.x}" y1="${M.y}" x2="${B.x}" y2="${B.y}" stroke="${isEqual ? '#16A34A' : '#EA580C'}" stroke-width="3" stroke-dasharray="6 4"/>
+
+        <!-- Nhãn độ dài thực tế MA và MB -->
+        <rect x="${(M.x + A.x)/2 - 48}" y="${(M.y + A.y)/2 - 14}" width="96" height="26" rx="6" fill="#FFFFFF" stroke="${isEqual ? '#16A34A' : '#EA580C'}" stroke-width="1.5"/>
+        <text x="${(M.x + A.x)/2}" y="${(M.y + A.y)/2 + 4}" text-anchor="middle" fill="${isEqual ? '#15803D' : '#C2410C'}" font-size="14" font-weight="800">MA = ${distA} km</text>
+
+        <rect x="${(M.x + B.x)/2 - 48}" y="${(M.y + B.y)/2 - 14}" width="96" height="26" rx="6" fill="#FFFFFF" stroke="${isEqual ? '#16A34A' : '#EA580C'}" stroke-width="1.5"/>
+        <text x="${(M.x + B.x)/2}" y="${(M.y + B.y)/2 + 4}" text-anchor="middle" fill="${isEqual ? '#15803D' : '#C2410C'}" font-size="14" font-weight="800">MB = ${distB} km</text>
+
+        <!-- 5 điểm neo M1..M5 -->
+        ${points.map((pt, i) => {
+          const isCur = i === activeIdx;
+          return `
+            <g class="${task.type === 'bus-stop' ? 'svg-clickable' : ''}" onclick="setBusPosition(${i})">
+              <circle cx="${pt.x}" cy="${pt.y}" r="22" fill="transparent"/>
+              <circle cx="${pt.x}" cy="${pt.y}" r="${isCur ? 11 : 7}" fill="${isCur ? '#F59E0B' : '#FFFFFF'}" stroke="#1E40AF" stroke-width="3"/>
+              <text x="${pt.x}" y="${pt.y + 28}" text-anchor="middle" fill="#0F172A" font-size="16" font-weight="800">${isCur ? 'M (' + pt.label + ')' : pt.label}</text>
+            </g>
+          `;
+        }).join('')}
+
+        <!-- Khu dân cư A và B -->
+        <g transform="translate(${A.x - 22}, ${A.y - 26})">
+          <rect x="6" y="14" width="32" height="22" rx="3" fill="#1E40AF"/>
+          <polygon points="2,14 22,2 42,14" fill="#F59E0B"/>
+          <text x="22" y="-4" text-anchor="middle" fill="#1E40AF" font-size="17" font-weight="800">Khu dân cư A</text>
+        </g>
+
+        <g transform="translate(${B.x - 22}, ${B.y - 26})">
+          <rect x="6" y="14" width="32" height="22" rx="3" fill="#1E40AF"/>
+          <polygon points="2,14 22,2 42,14" fill="#F59E0B"/>
+          <text x="22" y="-4" text-anchor="middle" fill="#1E40AF" font-size="17" font-weight="800">Khu dân cư B</text>
+        </g>
+      </svg>
+    `;
+    container.innerHTML = svg;
+  }
+}
+
+/* ============================================================================
+   8. DỰNG KHU VỰC ĐIỀU KHIỂN / ĐÁP ÁN BÊN PHẢI CHO TỪNG NHIỆM VỤ
+   ============================================================================ */
+function renderTaskControls(task) {
+  const area = document.getElementById("options-area");
+
+  if (task.type === "svg-click-1.1") {
+    area.innerHTML = `
+      <div class="interactive-status-box">
+        <div style="font-weight:700; color:var(--color-primary);">Yếu tố đang chọn trên bản vẽ:</div>
+        <div class="chip-row">
+          <span class="status-chip ${state.selectedVertex ? 'active' : ''}">
+            Đỉnh cân: ${state.selectedVertex ? "Đỉnh " + state.selectedVertex : "Chưa chọn"}
+          </span>
+          <span class="status-chip ${state.selectedSide ? 'active' : ''}">
+            Cạnh đáy: ${state.selectedSide ? "Cạnh " + state.selectedSide : "Chưa chọn"}
+          </span>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (task.type === "svg-click-1.2") {
+    const labelAngles = state.selectedAngles.length > 0
+      ? state.selectedAngles.map(a => "Góc " + a).join(" và ")
+      : "Chưa chọn (cần chọn đủ 2 góc)";
+    area.innerHTML = `
+      <div class="interactive-status-box">
+        <div style="font-weight:700; color:var(--color-primary);">Hai góc ở đáy đã chọn (${state.selectedAngles.length}/2):</div>
+        <div class="chip-row">
+          <span class="status-chip ${state.selectedAngles.length > 0 ? 'active' : ''}">
+            ${labelAngles}
+          </span>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (task.type === "svg-select-3.1") {
+    area.innerHTML = `
+      <div class="interactive-status-box">
+        <div style="font-weight:700; color:var(--color-primary);">Bản vẽ đang chọn:</div>
+        <div class="chip-row">
+          <span class="status-chip ${state.selectedOption ? 'active' : ''}">
+            ${state.selectedOption ? "Hình " + state.selectedOption : "Bấm chọn trực tiếp Hình 1, Hình 2 hoặc Hình 3 bên trái"}
+          </span>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  if (task.type === "bus-stop") {
+    area.innerHTML = `
+      <div class="slider-container">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:800; color:var(--color-primary); font-size:18px;">Kéo thanh trượt đặt trạm xe bus M:</span>
+          <span class="status-chip active">Vị trí M${state.busIndex + 1}</span>
+        </div>
+        <input type="range" min="0" max="4" step="1" value="${state.busIndex}" ${state.taskSolved ? 'disabled' : ''} oninput="setBusPosition(parseInt(this.value, 10))">
+        <div class="slider-ticks">
+          <span>M1</span><span>M2</span><span>M3</span><span>M4</span><span>M5</span>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  // Trắc nghiệm 4 thẻ đáp án (NV 2.1, 2.2, 3.2, 4.2)
+  if (task.type === "mcq") {
+    let html = `<div class="options-grid ${task.twoCol ? 'two-col' : ''}">`;
+    task.options.forEach(opt => {
+      let cls = "option-card";
+      if (state.taskSolved) {
+        cls += " locked";
+        if (opt.key === task.correctKey) cls += " correct";
+      } else if (state.selectedOption === opt.key) {
+        cls += " selected";
+      }
+      html += `
+        <div class="${cls}" onclick="selectMcqOption('${opt.key}')">
+          <span class="option-badge">${opt.key}</span>
+          <span>${opt.text}</span>
+        </div>
+      `;
+    });
+    html += `</div>`;
+    area.innerHTML = html;
+  }
+}
+
+/* ============================================================================
+   9. CÁC HÀM TƯƠNG TÁC NGƯỜI DÙNG TRÊN NHIỆM VỤ
+   ============================================================================ */
+function selectVertex11(v) {
+  if (state.taskSolved) return;
+  playTone("click");
+  state.selectedVertex = state.selectedVertex === v ? null : v;
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function selectSide11(s) {
+  if (state.taskSolved) return;
+  playTone("click");
+  state.selectedSide = state.selectedSide === s ? null : s;
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function toggleAngle12(ang) {
+  if (state.taskSolved) return;
+  playTone("click");
+  const idx = state.selectedAngles.indexOf(ang);
+  if (idx >= 0) {
+    state.selectedAngles.splice(idx, 1);
+  } else {
+    if (state.selectedAngles.length >= 2) {
+      state.selectedAngles.shift();
+    }
+    state.selectedAngles.push(ang);
+  }
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function selectMcqOption(key) {
+  if (state.taskSolved) return;
+  playTone("click");
+  state.selectedOption = key;
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskControls(task);
+}
+
+function selectOption31(id) {
+  if (state.taskSolved) return;
+  playTone("click");
+  state.selectedOption = id;
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function setBusPosition(idx) {
+  if (state.taskSolved) return;
+  playTone("click");
+  state.busIndex = idx;
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  renderTaskSVG(task);
+  renderTaskControls(task);
+}
+
+function showHint() {
+  playTone("click");
+  const task = GAME_DATA.stages[state.currentStageIdx].tasks[state.currentTaskIdx];
+  state.showVisualHint = true;
+  renderTaskSVG(task);
+  setFeedback("hint", "💡", task.hint);
+}
+
+function resetCurrentTask() {
+  if (state.taskSolved) return;
+  playTone("click");
+  prepareTaskState();
+  renderCurrentTask();
+}
+
+/* ============================================================================
+   10. KIỂM TRA ĐÁP ÁN, TÍNH SAO KIẾN TRÚC & CHUYỂN TIẾP
+   ============================================================================ */
+function handlePrimaryAction() {
+  if (state.taskSolved) {
+    advanceAfterTaskSolved();
+    return;
+  }
+
+  const stage = GAME_DATA.stages[state.currentStageIdx];
+  const task = stage.tasks[state.currentTaskIdx];
+
+  // Bước 1: Kiểm tra xem đã chọn đủ yếu tố chưa (chưa đủ -> nhắc nhẹ, KHÔNG tăng lỗi)
+  if (task.type === "svg-click-1.1" && (!state.selectedVertex || !state.selectedSide)) {
+    playTone("click");
+    setFeedback("hint", "ℹ️", "Cả nhóm hãy chọn đủ các yếu tố theo yêu cầu trước khi bấm Kiểm tra nhé!");
+    return;
+  }
+  if (task.type === "svg-click-1.2" && state.selectedAngles.length < 2) {
+    playTone("click");
+    setFeedback("hint", "ℹ️", "Cả nhóm hãy chọn đủ các yếu tố theo yêu cầu trước khi bấm Kiểm tra nhé!");
+    return;
+  }
+  if ((task.type === "mcq" || task.type === "svg-select-3.1") && !state.selectedOption) {
+    playTone("click");
+    setFeedback("hint", "ℹ️", "Cả nhóm hãy chọn đủ các yếu tố theo yêu cầu trước khi bấm Kiểm tra nhé!");
+    return;
+  }
+
+  // Bước 2: Đánh giá đúng/sai
+  let isCorrect = false;
+  if (task.type === "svg-click-1.1") {
+    isCorrect = state.selectedVertex === "A" && state.selectedSide === "BC";
+  } else if (task.type === "svg-click-1.2") {
+    isCorrect = state.selectedAngles.includes("D") && state.selectedAngles.includes("F");
+  } else if (task.type === "mcq") {
+    isCorrect = state.selectedOption === task.correctKey;
+  } else if (task.type === "svg-select-3.1") {
+    isCorrect = state.selectedOption === 1;
+  } else if (task.type === "bus-stop") {
+    isCorrect = state.busIndex === 2; // M3 có MA = MB = 3.5 km
+  }
+
+  if (isCorrect) {
+    playTone("success");
+    state.taskSolved = true;
+    renderTaskSVG(task);
+    renderTaskControls(task);
+    setFeedback("success", "✅", task.successMsg);
+
+    const btnCheck = document.getElementById("btn-check");
+    btnCheck.className = "btn-success";
+    btnCheck.innerHTML = "➡️ Tiếp tục";
+  } else {
+    playTone("warn");
+    state.currentSessionErrors += 1;
+    state.showVisualHint = true;
+    renderTaskSVG(task);
+    setFeedback("warn", "⚠️", task.hint);
+  }
+}
+
+function advanceAfterTaskSolved() {
+  const stage = GAME_DATA.stages[state.currentStageIdx];
+
+  // Nếu còn nhiệm vụ 2 trong chặng hiện tại
+  if (state.currentTaskIdx < stage.tasks.length - 1) {
+    state.currentTaskIdx += 1;
+    prepareTaskState();
+    renderCurrentTask();
+    return;
+  }
+
+  // Hoàn thành cả 2 nhiệm vụ của chặng -> Tính Sao Kiến trúc
+  const err = state.currentSessionErrors;
+  let earnedStars = 1;
+  if (err === 0) earnedStars = 3;
+  else if (err <= 2) earnedStars = 2;
+
+  const prog = state.stageProgress[state.currentStageIdx];
+  prog.completed = true;
+  if (earnedStars > prog.stars) {
+    prog.stars = earnedStars;
+  }
+
+  // Hiển thị Màn hình 4: Hoàn thành chặng
+  document.getElementById("clear-stage-title").textContent = `Hoàn thành ${stage.title}`;
+  let starsHtml = "";
+  for (let i = 1; i <= 3; i++) {
+    starsHtml += `<span class="${i <= earnedStars ? 'filled' : ''}" style="animation-delay:${i * 0.12}s">★</span>`;
+  }
+  document.getElementById("clear-stars-display").innerHTML = starsHtml;
+  document.getElementById("clear-error-note").textContent =
+    err === 0
+      ? "Tuyệt vời! Nhóm hoàn thành chuẩn xác ngay lần đầu tiên (0 lần sai) → Đạt 3 Sao Kiến trúc!"
+      : `Nhóm đã thử lại ${err} lần và hoàn thiện công trình → Đạt ${earnedStars} Sao Kiến trúc!`;
+
+  document.getElementById("clear-knowledge-note").textContent = stage.summaryNote;
+
+  const btnNext = document.getElementById("btn-next-stage");
+  const allDone = state.stageProgress.every(s => s.completed);
+  if (allDone && state.currentStageIdx === 3) {
+    btnNext.innerHTML = "🏆 Vào nhiệm vụ Nghiệm thu";
+    btnNext.onclick = () => openFinalTest();
+  } else {
+    btnNext.innerHTML = "➡️ Sang chặng tiếp theo";
+    btnNext.onclick = () => goToNextStage();
+  }
+
+  goToScreen("stage-clear");
+}
+
+function goToNextStage() {
+  if (state.currentStageIdx < GAME_DATA.stages.length - 1) {
+    enterStage(state.currentStageIdx + 1);
+  } else {
+    const allDone = state.stageProgress.every(s => s.completed);
+    if (allDone) openFinalTest();
+    else goToScreen("map");
+  }
+}
+
+/* ============================================================================
+   11. MÀN HÌNH 5: NHIỆM VỤ NGHIỆM THU CUỐI GAME (GHÉP 3 CẶP)
+   ============================================================================ */
+function openFinalTest() {
+  resetFinalMatch(true);
+  goToScreen("final-test");
+}
+
+function resetFinalMatch(silent = false) {
+  if (!silent) playTone("click");
+  state.matchSelectedLeft = null;
+  state.matchPairs = {};
+  state.matchWrongLeftIds = [];
+
+  document.getElementById("btn-check-match").style.display = "inline-flex";
+  document.getElementById("btn-view-summary").style.display = "none";
+
+  const fb = document.getElementById("match-feedback");
+  fb.className = "feedback-box neutral";
+  fb.innerHTML = `<span>📌</span><span>Bấm 1 thẻ bên trái và 1 thẻ bên phải để nối cặp. Bấm lại thẻ đã ghép nếu muốn hủy cặp đó.</span>`;
+
+  renderFinalMatch();
+}
+
+function renderFinalMatch() {
+  const leftList = document.getElementById("match-left-list");
+  const rightList = document.getElementById("match-right-list");
+  leftList.innerHTML = "";
+  rightList.innerHTML = "";
+
+  const leftOrder = ["L1", "L2", "L3"];
+
+  GAME_DATA.finalMatch.left.forEach((item, idx) => {
+    const pairedRightId = state.matchPairs[item.id];
+    const pairNum = pairedRightId ? idx + 1 : null;
+    const isWrong = state.matchWrongLeftIds.includes(item.id);
+
+    let cls = "match-card";
+    if (state.matchSelectedLeft === item.id) cls += " active-select";
+    if (pairNum) cls += ` match-pair-${pairNum}`;
+    if (isWrong) cls += " match-wrong";
+
+    const div = document.createElement("div");
+    div.className = cls;
+    div.onclick = () => handleMatchLeftClick(item.id);
+    div.innerHTML = `
+      <span>${item.text}</span>
+      ${pairNum ? `<span class="pair-tag">Cặp ${pairNum}</span>` : ''}
+    `;
+    leftList.appendChild(div);
+  });
+
+  GAME_DATA.finalMatch.right.forEach((item) => {
+    // Tìm xem thẻ phải này đang ghép với thẻ trái nào
+    const matchedLeftId = Object.keys(state.matchPairs).find(k => state.matchPairs[k] === item.id);
+    const pairNum = matchedLeftId ? leftOrder.indexOf(matchedLeftId) + 1 : null;
+    const isWrong = matchedLeftId && state.matchWrongLeftIds.includes(matchedLeftId);
+
+    let cls = "match-card";
+    if (pairNum) cls += ` match-pair-${pairNum}`;
+    if (isWrong) cls += " match-wrong";
+
+    const div = document.createElement("div");
+    div.className = cls;
+    div.onclick = () => handleMatchRightClick(item.id);
+    div.innerHTML = `
+      <span>${item.text}</span>
+      ${pairNum ? `<span class="pair-tag">Cặp ${pairNum}</span>` : ''}
+    `;
+    rightList.appendChild(div);
+  });
+}
+
+function handleMatchLeftClick(leftId) {
+  playTone("click");
+  state.matchWrongLeftIds = [];
+
+  // Nếu thẻ trái này đã ghép cặp -> bấm lại để hủy cặp
+  if (state.matchPairs[leftId]) {
+    delete state.matchPairs[leftId];
+    state.matchSelectedLeft = null;
+  } else {
+    state.matchSelectedLeft = state.matchSelectedLeft === leftId ? null : leftId;
+  }
+  renderFinalMatch();
+}
+
+function handleMatchRightClick(rightId) {
+  playTone("click");
+  state.matchWrongLeftIds = [];
+
+  // Kiểm tra xem thẻ phải này đã ghép với thẻ trái nào chưa
+  const existingLeft = Object.keys(state.matchPairs).find(k => state.matchPairs[k] === rightId);
+
+  if (!state.matchSelectedLeft) {
+    // Nếu chưa chọn thẻ trái mà bấm thẻ phải đã ghép -> hủy cặp đó
+    if (existingLeft) {
+      delete state.matchPairs[existingLeft];
+      renderFinalMatch();
+    }
+    return;
+  }
+
+  // Nếu thẻ phải đang thuộc cặp khác, gỡ cặp cũ ra trước
+  if (existingLeft) {
+    delete state.matchPairs[existingLeft];
+  }
+
+  state.matchPairs[state.matchSelectedLeft] = rightId;
+  state.matchSelectedLeft = null;
+  renderFinalMatch();
+}
+
+function checkFinalMatch() {
+  const pairedCount = Object.keys(state.matchPairs).length;
+  const fb = document.getElementById("match-feedback");
+
+  if (pairedCount < 3) {
+    playTone("click");
+    fb.className = "feedback-box hint";
+    fb.innerHTML = `<span>ℹ️</span><span>Cả nhóm hãy ghép đủ cả 3 cặp phát biểu – kết luận trước khi bấm Kiểm tra nhé!</span>`;
+    return;
+  }
+
+  const wrongIds = [];
+  GAME_DATA.finalMatch.left.forEach(item => {
+    if (state.matchPairs[item.id] !== item.correctRightId) {
+      wrongIds.push(item.id);
+    }
+  });
+
+  if (wrongIds.length === 0) {
+    playTone("success");
+    fb.className = "feedback-box success";
+    fb.innerHTML = `<span>✅</span><span>Xuất sắc! Hồ sơ thiết kế Thành phố Cân Bằng đã được nghiệm thu hoàn hảo!</span>`;
+    document.getElementById("btn-check-match").style.display = "none";
+    document.getElementById("btn-view-summary").style.display = "inline-flex";
+  } else {
+    playTone("warn");
+    state.matchWrongLeftIds = wrongIds;
+    renderFinalMatch();
+    fb.className = "feedback-box warn";
+    fb.innerHTML = `<span>⚠️</span><span>Có cặp ghép chưa khớp rồi. Các em hãy xem lại các cặp đang tô màu cam và ghép lại nhé!</span>`;
+  }
+}
+
+/* ============================================================================
+   12. MÀN HÌNH 6: TỔNG KẾT & XÁC NHẬN CHƠI LẠI TỪ ĐẦU
+   ============================================================================ */
+function renderSummaryScreen() {
+  const totalStars = state.stageProgress.reduce((sum, s) => sum + s.stars, 0);
+  document.getElementById("summary-total-stars").textContent = totalStars;
+}
+
+function openResetConfirm() {
+  playTone("click");
+  document.getElementById("confirm-modal").classList.add("open");
+}
+
+function closeResetConfirm() {
+  playTone("click");
+  document.getElementById("confirm-modal").classList.remove("open");
+}
+
+function confirmFullReset() {
+  closeResetConfirm();
+  state.stageProgress = [
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 },
+    { completed: false, stars: 0, errors: 0 }
+  ];
+  state.currentStageIdx = 0;
+  state.currentTaskIdx = 0;
+  state.currentSessionErrors = 0;
+  prepareTaskState();
+  resetFinalMatch(true);
+  goToScreen("intro");
+}
+
+// Khởi tạo giao diện ban đầu khi mở trang
+updateHeader();
+</script>
+</body>
+</html>
